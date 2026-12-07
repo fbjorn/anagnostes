@@ -2,6 +2,8 @@ package cc.fbjorn.anagnostes.data
 
 import cc.fbjorn.anagnostes.data.auth.AuthRegistry
 import cc.fbjorn.anagnostes.data.auth.CredentialCipher
+import cc.fbjorn.anagnostes.data.db.CatalogBookmarkDao
+import cc.fbjorn.anagnostes.data.db.CatalogBookmarkEntity
 import cc.fbjorn.anagnostes.data.db.ServerDao
 import cc.fbjorn.anagnostes.data.db.ServerEntity
 import kotlinx.coroutines.CoroutineScope
@@ -10,6 +12,7 @@ import kotlinx.coroutines.launch
 
 class ServerRepository(
     private val dao: ServerDao,
+    private val bookmarks: CatalogBookmarkDao,
     private val cipher: CredentialCipher,
     private val auth: AuthRegistry,
     private val scope: CoroutineScope,
@@ -70,5 +73,19 @@ class ServerRepository(
 
     suspend fun setIconUrl(id: Long, iconUrl: String?) = dao.setIconUrl(id, iconUrl)
 
-    suspend fun delete(id: Long) = dao.delete(id)
+    /** Deletes the server and the catalog pages bookmarked in it. */
+    suspend fun delete(id: Long) {
+        bookmarks.deleteForServer(id)
+        dao.delete(id)
+    }
+
+    fun observeBookmarks(serverId: Long): Flow<List<CatalogBookmarkEntity>> = bookmarks.observe(serverId)
+
+    suspend fun addBookmark(serverId: Long, url: String, title: String) {
+        bookmarks.insert(CatalogBookmarkEntity(serverId = serverId, url = url, title = title))
+    }
+
+    suspend fun removeBookmark(serverId: Long, url: String) = bookmarks.delete(serverId, url)
+
+    suspend fun removeBookmark(id: Long) = bookmarks.delete(id)
 }

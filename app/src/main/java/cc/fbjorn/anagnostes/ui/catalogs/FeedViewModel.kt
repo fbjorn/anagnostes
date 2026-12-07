@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cc.fbjorn.anagnostes.data.LibraryBook
 import cc.fbjorn.anagnostes.data.LibraryRepository
 import cc.fbjorn.anagnostes.data.ServerRepository
+import cc.fbjorn.anagnostes.data.db.CatalogBookmarkEntity
 import cc.fbjorn.anagnostes.data.net.OpdsClient
 import cc.fbjorn.anagnostes.opds.OpdsEntry
 import cc.fbjorn.anagnostes.opds.OpdsFeed
@@ -70,6 +71,20 @@ class FeedViewModel(
         .distinctUntilChanged()
         .flatMapLatest { urls -> library.observeByDownloadUrls(urls) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /** Catalog pages bookmarked in this server, newest first. */
+    val bookmarks: StateFlow<List<CatalogBookmarkEntity>> = servers.observeBookmarks(route.serverId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Whether the page on screen is bookmarked. */
+    val isBookmarked: StateFlow<Boolean> = bookmarks
+        .map { list -> list.any { it.url == route.url } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** True when this page is the server's root catalog. */
+    val isRoot: StateFlow<Boolean> = servers.observe(route.serverId)
+        .map { it != null && it.url == route.url && route.searchQuery == null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private var loadJob: Job? = null
     private var moreJob: Job? = null
@@ -160,6 +175,21 @@ class FeedViewModel(
                 onReady(OpenSearch.expand(template, query))
             }
         }
+    }
+
+    /** Bookmarks the page on screen under [title], or removes its bookmark. */
+    fun toggleBookmark(title: String) {
+        viewModelScope.launch {
+            if (bookmarks.value.any { it.url == route.url }) {
+                servers.removeBookmark(route.serverId, route.url)
+            } else {
+                servers.addBookmark(route.serverId, route.url, title.ifBlank { route.url })
+            }
+        }
+    }
+
+    fun removeBookmark(id: Long) {
+        viewModelScope.launch { servers.removeBookmark(id) }
     }
 
     fun messageShown() = _state.update { it.copy(message = null) }

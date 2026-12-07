@@ -81,3 +81,17 @@ data class BookmarkEntity(
     val snippet: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
 )
+
+/** A catalog page (feed) the user saved to come back to, inside the server it belongs to. */
+@Entity(
+    tableName = "catalog_bookmarks",
+    indices = [Index(value = ["serverId", "url"], unique = true)],
+)
+data class CatalogBookmarkEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val serverId: Long,
+    /** Absolute feed URL. */
+    val url: String,
+    val title: String,
+    val createdAt: Long = System.currentTimeMillis(),
+)

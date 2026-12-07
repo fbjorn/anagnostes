@@ -27,6 +27,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Folder
@@ -43,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -80,6 +84,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.LibraryBook
+import cc.fbjorn.anagnostes.data.db.CatalogBookmarkEntity
 import cc.fbjorn.anagnostes.data.db.BookState
 import cc.fbjorn.anagnostes.data.net.OpdsError
 import cc.fbjorn.anagnostes.opds.MimeTypes
@@ -107,6 +112,10 @@ fun FeedScreen(
     val vm = appViewModel { FeedViewModel(route, it.opdsClient, it.servers, it.library) }
     val state by vm.state.collectAsStateWithLifecycle()
     val libraryState by vm.libraryState.collectAsStateWithLifecycle()
+    val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
+    val isBookmarked by vm.isBookmarked.collectAsStateWithLifecycle()
+    val isRoot by vm.isRoot.collectAsStateWithLifecycle()
+    var showBookmarks by rememberSaveable { mutableStateOf(false) }
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -189,6 +198,18 @@ fun FeedScreen(
                                     Icon(Icons.Outlined.Search, stringResource(R.string.search))
                                 }
                             }
+                            IconButton(onClick = { vm.toggleBookmark(title) }) {
+                                if (isBookmarked) {
+                                    Icon(Icons.Filled.Bookmark, stringResource(R.string.catalog_bookmark_remove), tint = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    Icon(Icons.Outlined.BookmarkBorder, stringResource(R.string.catalog_bookmark_add))
+                                }
+                            }
+                            if (bookmarks.isNotEmpty()) {
+                                IconButton(onClick = { showBookmarks = true }) {
+                                    Icon(Icons.Outlined.Bookmarks, stringResource(R.string.catalog_bookmarks))
+                                }
+                            }
                             IconButton(onClick = vm::load, enabled = state.loading == null) {
                                 Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
                             }
@@ -240,6 +261,8 @@ fun FeedScreen(
                                 state = state,
                                 libraryState = libraryState,
                                 selectedId = navigator.currentDestination?.contentKey,
+                                bookmarkCount = if (isRoot) bookmarks.size else 0,
+                                onShowBookmarks = { showBookmarks = true },
                                 onLoadMore = vm::loadMore,
                                 onFacet = { link -> onOpenFeed(link.href, link.title ?: title) },
                                 onEntryClick = { entry ->
@@ -267,6 +290,62 @@ fun FeedScreen(
                                     onOpenFeed = onOpenFeed,
                                 )
                             }
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    if (showBookmarks) {
+        BookmarksSheet(
+            bookmarks = bookmarks,
+            currentUrl = route.url,
+            onDismiss = { showBookmarks = false },
+            onOpen = { bookmark ->
+                showBookmarks = false
+                if (bookmark.url != route.url) onOpenFeed(bookmark.url, bookmark.title)
+            },
+            onRemove = { vm.removeBookmark(it.id) },
+        )
+    }
+}
+
+/** The catalog pages bookmarked in this server: tap to open one, or remove it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BookmarksSheet(
+    bookmarks: List<CatalogBookmarkEntity>,
+    currentUrl: String,
+    onDismiss: () -> Unit,
+    onOpen: (CatalogBookmarkEntity) -> Unit,
+    onRemove: (CatalogBookmarkEntity) -> Unit,
+) {
+    // Removing the last bookmark leaves nothing to show.
+    LaunchedEffect(bookmarks.isEmpty()) { if (bookmarks.isEmpty()) onDismiss() }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            stringResource(R.string.catalog_bookmarks),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        )
+        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(bookmarks, key = { it.id }) { bookmark ->
+                val current = bookmark.url == currentUrl
+                ListItem(
+                    modifier = Modifier.clickable { onOpen(bookmark) },
+                    leadingContent = { Icon(Icons.Filled.Bookmark, null, tint = MaterialTheme.colorScheme.primary) },
+                    headlineContent = { Text(bookmark.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = {
+                        Text(
+                            if (current) stringResource(R.string.catalog_bookmarks_current) else bookmark.url,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingContent = {
+                        IconButton(onClick = { onRemove(bookmark) }) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.catalog_bookmark_remove))
                         }
                     },
                 )
@@ -301,6 +380,8 @@ private fun EntryList(
     state: FeedState,
     libraryState: Map<String, LibraryBook>,
     selectedId: String?,
+    bookmarkCount: Int,
+    onShowBookmarks: () -> Unit,
     onLoadMore: () -> Unit,
     onFacet: (OpdsLink) -> Unit,
     onEntryClick: (OpdsEntry) -> Unit,
@@ -320,6 +401,18 @@ private fun EntryList(
 
     val facetGroups = state.feed?.facetGroups.orEmpty()
     LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
+        // On the server's root page: a way into the pages bookmarked in this catalog.
+        if (bookmarkCount > 0) {
+            item(key = "bookmarks") {
+                ListItem(
+                    modifier = Modifier.clickable(onClick = onShowBookmarks),
+                    leadingContent = { Icon(Icons.Outlined.Bookmarks, null, tint = MaterialTheme.colorScheme.primary) },
+                    headlineContent = { Text(stringResource(R.string.catalog_bookmarks_count, bookmarkCount)) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                )
+                HorizontalDivider()
+            }
+        }
         // Keys use positions: servers may repeat facet links or group names.
         facetGroups.forEachIndexed { groupIndex, group ->
             item(key = "facet-$groupIndex") {

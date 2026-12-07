@@ -189,4 +189,11 @@
     <string name="widget_label">Last book</string>
     <string name="widget_description">Cover of the book you read last; tap to continue reading</string>
     <string name="widget_no_book">No book opened yet</string>
+
+    <!-- Catalog page bookmarks -->
+    <string name="catalog_bookmark_add">Bookmark this page</string>
+    <string name="catalog_bookmark_remove">Remove bookmark</string>
+    <string name="catalog_bookmarks">Bookmarked pages</string>
+    <string name="catalog_bookmarks_count">Bookmarked pages · %1$d</string>
+    <string name="catalog_bookmarks_current">You are here</string>
 </resources>

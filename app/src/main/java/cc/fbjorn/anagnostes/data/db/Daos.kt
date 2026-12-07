@@ -3,6 +3,7 @@ package cc.fbjorn.anagnostes.data.db
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
@@ -93,4 +94,23 @@ interface BookmarkDao {
 
     @Query("DELETE FROM bookmarks WHERE bookId = :bookId")
     suspend fun deleteForBook(bookId: Long)
+}
+
+@Dao
+interface CatalogBookmarkDao {
+    @Query("SELECT * FROM catalog_bookmarks WHERE serverId = :serverId ORDER BY createdAt DESC")
+    fun observe(serverId: Long): Flow<List<CatalogBookmarkEntity>>
+
+    /** Ignores a page that is already bookmarked. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(bookmark: CatalogBookmarkEntity): Long
+
+    @Query("DELETE FROM catalog_bookmarks WHERE serverId = :serverId AND url = :url")
+    suspend fun delete(serverId: Long, url: String)
+
+    @Query("DELETE FROM catalog_bookmarks WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM catalog_bookmarks WHERE serverId = :serverId")
+    suspend fun deleteForServer(serverId: Long)
 }
