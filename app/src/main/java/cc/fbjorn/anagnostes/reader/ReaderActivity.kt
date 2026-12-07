@@ -131,7 +131,10 @@ class ReaderActivity : FragmentActivity() {
             initialPreferences = vm.settings.value.epub,
             listener = navigatorListener,
             // Insets are handled by the container padding above.
-            configuration = EpubNavigatorFragment.Configuration { shouldApplyInsetsPadding = false },
+            configuration = EpubNavigatorFragment.Configuration {
+                shouldApplyInsetsPadding = false
+                addBundledFonts()
+            },
         )
         supportFragmentManager.commitNow {
             setReorderingAllowed(true)

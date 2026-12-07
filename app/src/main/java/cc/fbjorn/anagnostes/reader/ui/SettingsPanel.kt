@@ -47,11 +47,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily as ComposeFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign as ComposeTextAlign
@@ -59,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.R
+import cc.fbjorn.anagnostes.reader.BundledFont
 import cc.fbjorn.anagnostes.reader.ReaderColors
 import cc.fbjorn.anagnostes.reader.ReaderViewModel
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -67,20 +71,33 @@ import org.readium.r2.navigator.preferences.TextAlign
 import org.readium.r2.shared.ExperimentalReadiumApi
 import kotlin.math.roundToInt
 
-/** Font choices; null = the book's own font. */
-private val FONTS: List<Pair<FontFamily?, Int>> = listOf(
-    null to R.string.reader_font_original,
-    FontFamily.SERIF to R.string.reader_font_serif,
-    FontFamily.SANS_SERIF to R.string.reader_font_sans,
-    FontFamily.MONOSPACE to R.string.reader_font_mono,
-    FontFamily.OPEN_DYSLEXIC to R.string.reader_font_dyslexic,
+/** Font choices with their labels; null = the book's own font. */
+@Composable
+private fun fontChoices(): List<Pair<FontFamily?, String>> = listOf(
+    null to stringResource(R.string.reader_font_original),
+    BundledFont.LITERATA.family to "Literata",
+    BundledFont.PT_SERIF.family to "PT Serif",
+    BundledFont.CHARIS_SIL.family to "Charis SIL",
+    BundledFont.PT_SANS.family to "PT Sans",
+    FontFamily.SERIF to stringResource(R.string.reader_font_serif),
+    FontFamily.SANS_SERIF to stringResource(R.string.reader_font_sans),
+    FontFamily.MONOSPACE to stringResource(R.string.reader_font_mono),
+    FontFamily.OPEN_DYSLEXIC to stringResource(R.string.reader_font_dyslexic),
 )
 
-private fun FontFamily?.preview(): ComposeFontFamily? = when (this) {
-    FontFamily.SERIF -> ComposeFontFamily.Serif
-    FontFamily.SANS_SERIF -> ComposeFontFamily.SansSerif
-    FontFamily.MONOSPACE -> ComposeFontFamily.Monospace
-    else -> null
+/** Compose font to draw a chip label in its own typeface. */
+@Composable
+private fun FontFamily?.preview(): ComposeFontFamily? {
+    val assets = LocalContext.current.assets
+    return remember(this) {
+        BundledFont.of(this)?.let { ComposeFontFamily(Font(it.previewPath, assets)) }
+            ?: when (this) {
+                FontFamily.SERIF -> ComposeFontFamily.Serif
+                FontFamily.SANS_SERIF -> ComposeFontFamily.SansSerif
+                FontFamily.MONOSPACE -> ComposeFontFamily.Monospace
+                else -> null
+            }
+    }
 }
 
 private val COLOR_NAMES = mapOf(
@@ -176,11 +193,11 @@ fun SettingsPanel(vm: ReaderViewModel, onDismiss: () -> Unit) {
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FONTS.forEach { (family, label) ->
+                        fontChoices().forEach { (family, label) ->
                             FilterChip(
                                 selected = prefs.fontFamily == family,
                                 onClick = { edit { it.copy(fontFamily = family) } },
-                                label = { Text(stringResource(label), fontFamily = family.preview()) },
+                                label = { Text(label, fontFamily = family.preview()) },
                             )
                         }
                     }
