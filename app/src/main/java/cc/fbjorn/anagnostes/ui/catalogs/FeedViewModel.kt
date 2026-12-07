@@ -10,6 +10,7 @@ import cc.fbjorn.anagnostes.opds.OpdsEntry
 import cc.fbjorn.anagnostes.opds.OpdsFeed
 import cc.fbjorn.anagnostes.opds.OpdsLink
 import cc.fbjorn.anagnostes.opds.OpenSearch
+import cc.fbjorn.anagnostes.opds.mergeEntries
 import cc.fbjorn.anagnostes.ui.FeedRoute
 import cc.fbjorn.anagnostes.ui.components.CancelledByUser
 import kotlinx.coroutines.CancellationException
@@ -118,9 +119,8 @@ class FeedViewModel(
             try {
                 val page = client.fetchFeed(next)
                 _state.update { st ->
-                    val known = st.entries.mapTo(HashSet()) { it.id }
                     st.copy(
-                        entries = st.entries + page.entries.filter { it.id !in known },
+                        entries = mergeEntries(st.entries, page.entries),
                         // Stop if a broken server returns the same "next" link forever.
                         nextUrl = page.nextPageUrl?.takeIf { it != next },
                         loadingMore = null,

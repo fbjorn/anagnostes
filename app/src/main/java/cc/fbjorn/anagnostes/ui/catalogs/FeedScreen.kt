@@ -320,8 +320,9 @@ private fun EntryList(
 
     val facetGroups = state.feed?.facetGroups.orEmpty()
     LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
-        facetGroups.forEach { group ->
-            item(key = "facet-${group.title}") {
+        // Keys use positions: servers may repeat facet links or group names.
+        facetGroups.forEachIndexed { groupIndex, group ->
+            item(key = "facet-$groupIndex") {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     group.title?.let {
                         Text(
@@ -335,7 +336,7 @@ private fun EntryList(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(group.facets, key = { it.href }) { facet ->
+                        items(group.facets.distinctBy { it.href }) { facet ->
                             FilterChip(
                                 selected = facet.activeFacet,
                                 onClick = { if (!facet.activeFacet) onFacet(facet) },

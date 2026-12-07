@@ -128,7 +128,7 @@ object OpdsParser {
                     else -> parser.skip()
                 }
             }
-            return OpdsFeed(id, title, subtitle?.ifBlank { null }, updated, icon, links, entries, totalResults, itemsPerPage)
+            return OpdsFeed(id, title, subtitle?.ifBlank { null }, updated, icon, links, mergeEntries(emptyList(), entries), totalResults, itemsPerPage)
         }
 
         private fun readEntry(index: Int): OpdsEntry {
