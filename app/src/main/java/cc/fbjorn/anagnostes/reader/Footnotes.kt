@@ -5,7 +5,6 @@ import org.jsoup.nodes.Element
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.getOrElse
-import java.io.ByteArrayInputStream
 
 /** A note to show over the text instead of jumping to it; [html] is cleaned up for display. */
 class Footnote(val html: String, val link: Link)
@@ -40,12 +39,17 @@ object Footnotes {
         } finally {
             resource.close()
         }
-        val doc = Jsoup.parse(ByteArrayInputStream(bytes), null, "")
+        return noteHtml(bytes, id)?.let { Footnote(it, link) }
+    }
+
+    /** The note with the given id in an XHTML resource, cleaned up, or null when it doesn't look like a note. */
+    internal fun noteHtml(resource: ByteArray, id: String): String? {
+        val doc = Xhtml.parse(resource)
         val target = doc.getElementById(id)
             ?: doc.getElementsByAttributeValue("name", id).firstOrNull()
             ?: return null
         val note = noteBlock(target) ?: return null
-        return clean(note)?.let { Footnote(it, link) }
+        return clean(note)
     }
 
     /** The block holding the note the link points at, or null when the target doesn't look like one. */
@@ -56,14 +60,18 @@ object Footnotes {
         }
         if (target.normalName() in HEADINGS) return null
         // An anchor (<a id="n1"/>, <span id>) marks a spot: take the paragraph or section around it.
+        // An inline element wrapping blocks is the note itself, though: FB2 converters write notes
+        // as <span id="n1"><div class="title">…</div><p>…</p></span>.
         var block = target
-        while (!block.isBlock || block.text().isBlank()) {
+        while (!(block.isBlock || block.wrapsBlocks()) || block.text().isBlank()) {
             block = block.parent() ?: return null
             if (block.normalName() == "body" || block.normalName() == "html") return null
         }
         if (block.normalName() in HEADINGS) return null
         return block.takeIf { it.text().length in 1..MAX_NOTE_LENGTH }
     }
+
+    private fun Element.wrapsBlocks(): Boolean = children().any { it.isBlock }
 
     private fun Element.isMarkedNote(): Boolean {
         if (normalName() == "body") return false
