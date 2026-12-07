@@ -21,3 +21,6 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# Unpacked books used for debugging (copyrighted, keep out of git)
+/safon/
