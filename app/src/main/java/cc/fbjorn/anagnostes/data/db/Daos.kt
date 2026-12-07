@@ -58,9 +58,27 @@ interface BookDao {
     @Query("UPDATE books SET lastLocator = :locator, progression = :progression, lastReadAt = :readAt WHERE id = :id")
     suspend fun updateReadingProgress(id: Long, locator: String, progression: Float, readAt: Long)
 
+    @Query("UPDATE books SET lastReadAt = :at WHERE id = :id")
+    suspend fun markOpened(id: Long, at: Long)
+
+    @Query(LAST_BOOK_QUERY)
+    suspend fun lastBook(): LastBook?
+
+    @Query(LAST_BOOK_QUERY)
+    fun observeLastBook(): Flow<LastBook?>
+
     @Delete
     suspend fun delete(book: BookEntity)
 }
+
+/** What the home-screen widget shows. */
+data class LastBook(val id: Long, val title: String, val authors: String, val coverPath: String?)
+
+/** The most recently opened book the reader can open. */
+private const val LAST_BOOK_QUERY =
+    "SELECT id, title, authors, coverPath FROM books " +
+        "WHERE state = 'READY' AND format = 'EPUB' AND filePath IS NOT NULL AND lastReadAt IS NOT NULL " +
+        "ORDER BY lastReadAt DESC LIMIT 1"
 
 @Dao
 interface BookmarkDao {

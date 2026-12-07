@@ -158,6 +158,8 @@ class ReaderViewModel(
             val outline = withContext(Dispatchers.Default) {
                 BookOutline(publication.positions(), publication.tableOfContents)
             }
+            // Makes it the "last book" for the home-screen widget even before the first page turn.
+            books.markOpened(bookId, System.currentTimeMillis())
             val initial = book.lastLocator?.let { json ->
                 runCatching { Locator.fromJSON(JSONObject(json)) }.getOrNull()
             }

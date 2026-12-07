@@ -1,6 +1,7 @@
 package cc.fbjorn.anagnostes
 
 import android.app.Application
+import cc.fbjorn.anagnostes.widget.LastBookWidget
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -16,6 +17,7 @@ class AnagnostesApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         container = AppContainer(this)
         container.servers.start()
+        LastBookWidget.observe(this, container.database.books(), container.appScope)
     }
 
     /** Covers are loaded through the same client, so authenticated catalogs show covers too. */
