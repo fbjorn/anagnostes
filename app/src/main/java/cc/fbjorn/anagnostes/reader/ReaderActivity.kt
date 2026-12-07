@@ -57,7 +57,10 @@ class ReaderActivity : FragmentActivity() {
         viewModelFactory {
             initializer {
                 val c = (application as AnagnostesApp).container
-                ReaderViewModel(bookId, c.database.books(), c.database.bookmarks(), c.publications, c.readerSettings, c.appScope)
+                ReaderViewModel(
+                    bookId, c.database.books(), c.database.bookmarks(), InlineHeadingsStore(c.database.inlineHeadings()),
+                    c.publications, c.readerSettings, c.appScope,
+                )
             }
         }
     }

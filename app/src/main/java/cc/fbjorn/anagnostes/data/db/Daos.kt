@@ -114,3 +114,15 @@ interface CatalogBookmarkDao {
     @Query("DELETE FROM catalog_bookmarks WHERE serverId = :serverId")
     suspend fun deleteForServer(serverId: Long)
 }
+
+@Dao
+interface InlineHeadingsDao {
+    @Query("SELECT * FROM inline_headings WHERE bookId = :bookId")
+    suspend fun get(bookId: Long): InlineHeadingsEntity?
+
+    @Upsert
+    suspend fun upsert(row: InlineHeadingsEntity)
+
+    @Query("DELETE FROM inline_headings WHERE bookId = :bookId")
+    suspend fun deleteForBook(bookId: Long)
+}

@@ -26,7 +26,7 @@ class AppContainer(context: Context) {
     val opdsClient = OpdsClient(httpClient, authRegistry)
     val bookStorage = BookStorage(context)
     val servers = ServerRepository(database.servers(), database.catalogBookmarks(), CredentialCipher(), authRegistry, appScope)
-    val library = LibraryRepository(database.books(), database.bookmarks(), WorkManager.getInstance(context), bookStorage)
+    val library = LibraryRepository(database.books(), database.bookmarks(), database.inlineHeadings(), WorkManager.getInstance(context), bookStorage)
     val importer = BookImporter(context, database.books(), bookStorage)
     val readerSettings = ReaderSettingsStore(context)
     val publications = PublicationOpenerHolder(context)

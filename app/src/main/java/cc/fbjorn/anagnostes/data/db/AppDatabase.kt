@@ -7,8 +7,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ServerEntity::class, BookEntity::class, BookmarkEntity::class, CatalogBookmarkEntity::class],
-    version = 4,
+    entities = [ServerEntity::class, BookEntity::class, BookmarkEntity::class, CatalogBookmarkEntity::class, InlineHeadingsEntity::class],
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         // v2: nullable downloadUrl (imported files), contentHash, series
@@ -17,6 +17,8 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 2, to = 3),
         // v4: catalog_bookmarks table (saved catalog pages per server)
         AutoMigration(from = 3, to = 4),
+        // v5: inline_headings table (headings found inside chapters, cached per book)
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun books(): BookDao
     abstract fun bookmarks(): BookmarkDao
     abstract fun catalogBookmarks(): CatalogBookmarkDao
+    abstract fun inlineHeadings(): InlineHeadingsDao
 
     companion object {
         fun create(context: Context): AppDatabase =

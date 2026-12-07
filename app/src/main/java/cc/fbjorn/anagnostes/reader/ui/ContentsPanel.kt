@@ -96,7 +96,7 @@ private fun TocList(session: ReaderSession, position: ReadingPosition?, onOpen: 
         MessagePane(icon = Icons.AutoMirrored.Outlined.List, title = stringResource(R.string.reader_no_contents))
         return
     }
-    val current = position?.chapter?.entry
+    val current = position?.chapter?.let { it.section ?: it.entry }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = ((current?.index ?: 0) - 3).coerceAtLeast(0))
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         items(toc, key = { it.index }) { entry ->

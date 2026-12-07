@@ -95,3 +95,18 @@ data class CatalogBookmarkEntity(
     val title: String,
     val createdAt: Long = System.currentTimeMillis(),
 )
+
+/**
+ * Headings found inside the chapters of a book (see InlineHeadings), cached because finding them
+ * means reading the whole book. One row per book; stale when the file or the scanner changes.
+ */
+@Entity(tableName = "inline_headings")
+data class InlineHeadingsEntity(
+    @PrimaryKey val bookId: Long,
+    /** InlineHeadings.VERSION the row was made with. */
+    val scanVersion: Int,
+    /** Identifies the file the row was made from (content hash, or size when there is none). */
+    val fileKey: String,
+    /** The headings as a JSON array. */
+    val headings: String,
+)

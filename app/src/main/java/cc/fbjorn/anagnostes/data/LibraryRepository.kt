@@ -10,6 +10,7 @@ import cc.fbjorn.anagnostes.data.db.BookDao
 import cc.fbjorn.anagnostes.data.db.BookmarkDao
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookState
+import cc.fbjorn.anagnostes.data.db.InlineHeadingsDao
 import cc.fbjorn.anagnostes.download.BookStorage
 import cc.fbjorn.anagnostes.download.DownloadWorker
 import cc.fbjorn.anagnostes.opds.OpdsEntry
@@ -30,6 +31,7 @@ data class LibraryBook(val book: BookEntity, val progress: Float?) {
 class LibraryRepository(
     private val dao: BookDao,
     private val bookmarks: BookmarkDao,
+    private val inlineHeadings: InlineHeadingsDao,
     private val workManager: WorkManager,
     private val storage: BookStorage,
 ) {
@@ -100,6 +102,7 @@ class LibraryRepository(
             storage.tempFile(bookId).delete()
         }
         bookmarks.deleteForBook(bookId)
+        inlineHeadings.deleteForBook(bookId)
         dao.delete(book)
     }
 
