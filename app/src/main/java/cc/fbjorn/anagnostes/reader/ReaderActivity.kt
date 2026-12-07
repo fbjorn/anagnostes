@@ -5,6 +5,7 @@ package cc.fbjorn.anagnostes.reader
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
@@ -28,9 +29,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import cc.fbjorn.anagnostes.AnagnostesApp
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.reader.ui.ReaderScreen
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.navigator.epub.css.ColCount
+import org.readium.r2.navigator.epub.css.Length
+import org.readium.r2.navigator.epub.css.RsProperties
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
@@ -58,6 +63,10 @@ class ReaderActivity : FragmentActivity() {
     private lateinit var root: FrameLayout
     private lateinit var navigatorContainer: FragmentContainerView
     private var navigator: EpubNavigatorFragment? = null
+    private var locatorJob: Job? = null
+
+    /** Whether the navigator was laid out as a two-page spread (see [wantsTwoColumns]). */
+    private var twoColumns = false
 
     private val insetsController: WindowInsetsControllerCompat
         get() = WindowCompat.getInsetsController(window, window.decorView)
@@ -79,12 +88,14 @@ class ReaderActivity : FragmentActivity() {
         )
         setContentView(root)
 
-        // Leave room for the chapter title above the text and the page counter below it, and keep
-        // the text clear of display cutouts. The status / navigation bars are hidden while reading.
+        // Leave room for the page counter below the text, and keep the text clear of display
+        // cutouts. The status / navigation bars are hidden while reading.
         val strip = resources.getDimensionPixelSize(R.dimen.reader_strip_height)
+        val cutoutGap = resources.getDimensionPixelSize(R.dimen.reader_cutout_gap)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            navigatorContainer.setPadding(cutout.left, cutout.top + strip, cutout.right, cutout.bottom + strip)
+            val top = if (cutout.top > 0) cutout.top + cutoutGap else 0
+            navigatorContainer.setPadding(cutout.left, top, cutout.right, cutout.bottom + strip)
             insets
         }
         insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -125,7 +136,25 @@ class ReaderActivity : FragmentActivity() {
         vm.flushProgress()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The column layout is fixed when the navigator is created (Readium CSS properties), so
+        // rebuild it at the current position when folding/unfolding or rotating changes it.
+        val session = (vm.state.value as? ReaderState.Ready)?.session ?: return
+        if (navigator != null && wantsTwoColumns(newConfig) != twoColumns) {
+            locatorJob?.cancel()
+            navigator?.let { old -> supportFragmentManager.commitNow { remove(old) } }
+            navigator = null
+            createNavigator(session)
+        }
+    }
+
+    /** Two pages side by side, like an open book, on large screens in landscape (e.g. an unfolded foldable). */
+    private fun wantsTwoColumns(config: Configuration = resources.configuration): Boolean =
+        config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.smallestScreenWidthDp >= 600
+
     private fun createNavigator(session: ReaderSession) {
+        twoColumns = wantsTwoColumns()
         supportFragmentManager.fragmentFactory = session.navigatorFactory.createFragmentFactory(
             initialLocator = vm.restoreLocator,
             initialPreferences = vm.settings.value.epub,
@@ -133,6 +162,7 @@ class ReaderActivity : FragmentActivity() {
             // Insets are handled by the container padding above.
             configuration = EpubNavigatorFragment.Configuration {
                 shouldApplyInsetsPadding = false
+                if (twoColumns) readiumCssRsProperties = TWO_COLUMNS
                 addBundledFonts()
             },
         )
@@ -156,7 +186,7 @@ class ReaderActivity : FragmentActivity() {
             }
         })
 
-        lifecycleScope.launch {
+        locatorJob = lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 nav.currentLocator.collect { vm.onLocatorChanged(it) }
             }
@@ -200,6 +230,18 @@ class ReaderActivity : FragmentActivity() {
         private const val EXTRA_BOOK_ID = "book_id"
         private const val NAVIGATOR_TAG = "navigator"
         private const val SEARCH_TINT = 0xFFFFD54F.toInt()
+
+        /**
+         * Readium CSS only splits pages into columns on screens 960dp and wider, which leaves out
+         * unfolded foldables; force it. Each column gets the page gutter on both sides, so the gap
+         * between the two columns is twice the outer margin, as in a printed book. The margins
+         * setting scales both.
+         */
+        private val TWO_COLUMNS = RsProperties(
+            colCount = ColCount.TWO,
+            pageGutter = Length.Px(32.0),
+            overrides = mapOf("--RS__colWidth" to "auto"),
+        )
 
         fun intent(context: Context, bookId: Long): Intent =
             Intent(context, ReaderActivity::class.java).putExtra(EXTRA_BOOK_ID, bookId)

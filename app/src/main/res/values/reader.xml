@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="reader_navigator" type="id" />
-    <!-- Strips above and below the text for the chapter title and the page counter. -->
+    <!-- Strip below the text for the page counter. -->
     <dimen name="reader_strip_height">28dp</dimen>
+    <!-- Extra room between a top display cutout (selfie camera) and the text. -->
+    <dimen name="reader_cutout_gap">12dp</dimen>
+    <!-- Overrides Readium's 40dp padding above and below paginated text, to fit more text. -->
+    <dimen name="readium_navigator_epub_vertical_padding">16dp</dimen>
 </resources>

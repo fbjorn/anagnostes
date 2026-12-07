@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -132,11 +133,8 @@ private fun ReadyOverlay(
         ) {
             MenuTopBar(
                 session = session,
-                bookmarked = pageBookmarks.isNotEmpty(),
                 onBack = onClose,
                 onSearch = { vm.showPanel(Panel.SEARCH) },
-                onBookmark = vm::toggleBookmark,
-                onSettings = { vm.showPanel(Panel.SETTINGS) },
             )
         }
 
@@ -149,8 +147,11 @@ private fun ReadyOverlay(
             MenuBottomBar(
                 session = session,
                 position = position,
+                bookmarked = pageBookmarks.isNotEmpty(),
                 onOpenContents = { vm.showPanel(Panel.CONTENTS) },
                 onGoToPage = vm::goToPage,
+                onBookmark = vm::toggleBookmark,
+                onSettings = { vm.showPanel(Panel.SETTINGS) },
             )
         }
 
@@ -168,36 +169,30 @@ private fun ReadyOverlay(
     }
 }
 
-/** Chapter title above the text and the X / Y page counter below it, always visible. */
+/** The X / Y page counter below the text, always visible, with a mark on bookmarked pages. */
 @Composable
 private fun PageStrips(position: ReadingPosition?, pageCount: Int, colors: ReaderColors, bookmarked: Boolean) {
     val textColor = Color(colors.text).copy(alpha = 0.55f)
-    val style = MaterialTheme.typography.labelMedium
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
         Box(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(28.dp).padding(horizontal = 32.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            val chapter = position?.chapter?.entry?.title ?: position?.locator?.title
-            if (chapter != null) {
-                Text(chapter, style = style, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
             if (bookmarked) {
                 Icon(
                     Icons.Filled.Bookmark,
                     contentDescription = stringResource(R.string.reader_bookmarked),
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(top = 2.dp),
+                    modifier = Modifier.align(Alignment.CenterStart).size(18.dp),
                 )
             }
-        }
-        val page = position?.page
-        if (page != null && pageCount > 0) {
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(R.string.reader_page_counter, page, pageCount), style = style, color = textColor)
+            val page = position?.page
+            if (page != null && pageCount > 0) {
+                Text(
+                    stringResource(R.string.reader_page_counter, page, pageCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = textColor,
+                )
             }
         }
     }
@@ -206,11 +201,8 @@ private fun PageStrips(position: ReadingPosition?, pageCount: Int, colors: Reade
 @Composable
 private fun MenuTopBar(
     session: ReaderSession,
-    bookmarked: Boolean,
     onBack: () -> Unit,
     onSearch: () -> Unit,
-    onBookmark: () -> Unit,
-    onSettings: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) {
         Row(
@@ -235,14 +227,6 @@ private fun MenuTopBar(
                 }
             }
             IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.reader_search)) }
-            IconButton(onClick = onBookmark) {
-                if (bookmarked) {
-                    Icon(Icons.Filled.Bookmark, stringResource(R.string.reader_remove_bookmark), tint = MaterialTheme.colorScheme.primary)
-                } else {
-                    Icon(Icons.Outlined.BookmarkBorder, stringResource(R.string.reader_add_bookmark))
-                }
-            }
-            IconButton(onClick = onSettings) { Icon(Icons.Outlined.FormatSize, stringResource(R.string.reader_settings)) }
         }
     }
 }
@@ -251,8 +235,11 @@ private fun MenuTopBar(
 private fun MenuBottomBar(
     session: ReaderSession,
     position: ReadingPosition?,
+    bookmarked: Boolean,
     onOpenContents: () -> Unit,
     onGoToPage: (Int) -> Unit,
+    onBookmark: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val outline = session.outline
     val pageCount = outline.pageCount
@@ -267,7 +254,7 @@ private fun MenuBottomBar(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .padding(bottom = 8.dp),
+                .padding(bottom = 4.dp),
         ) {
             Row(
                 Modifier
@@ -310,21 +297,35 @@ private fun MenuBottomBar(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
+            // Bookmark at the bottom left, text settings at the bottom right, position in between.
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    stringResource(R.string.reader_page_of, shownPage, pageCount),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val percent = if (pageCount > 0) (shownPage * 100f / pageCount).roundToInt() else 0
-                Text(
-                    stringResource(R.string.reader_percent, percent),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                IconButton(onClick = onBookmark) {
+                    if (bookmarked) {
+                        Icon(Icons.Filled.Bookmark, stringResource(R.string.reader_remove_bookmark), tint = MaterialTheme.colorScheme.primary)
+                    } else {
+                        Icon(Icons.Outlined.BookmarkBorder, stringResource(R.string.reader_add_bookmark))
+                    }
+                }
+                Row(
+                    Modifier.weight(1f).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        stringResource(R.string.reader_page_of, shownPage, pageCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    val percent = if (pageCount > 0) (shownPage * 100f / pageCount).roundToInt() else 0
+                    Text(
+                        stringResource(R.string.reader_percent, percent),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onSettings) { Icon(Icons.Outlined.FormatSize, stringResource(R.string.reader_settings)) }
             }
         }
     }
