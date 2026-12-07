@@ -123,7 +123,7 @@ private fun AcquisitionRow(link: OpdsLink, book: LibraryBook?, onDownload: () ->
     val format = MimeTypes.formatOf(link.effectiveType)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(link.title?.takeIf { format == cc.fbjorn.anagnostes.opds.BookFormat.UNKNOWN } ?: format.label, style = MaterialTheme.typography.bodyLarge)
+            Text(link.title?.takeIf { format == cc.fbjorn.anagnostes.formats.BookFormat.UNKNOWN } ?: format.label, style = MaterialTheme.typography.bodyLarge)
             if (!format.supported) {
                 Text(
                     stringResource(R.string.format_not_supported),

@@ -1,7 +1,7 @@
 package cc.fbjorn.anagnostes
 
 import cc.fbjorn.anagnostes.download.FileNames
-import cc.fbjorn.anagnostes.opds.BookFormat
+import cc.fbjorn.anagnostes.formats.BookFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

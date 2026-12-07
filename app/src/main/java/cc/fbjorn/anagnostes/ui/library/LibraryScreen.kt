@@ -1,6 +1,17 @@
 package cc.fbjorn.anagnostes.ui.library
 
 import android.text.format.Formatter
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import cc.fbjorn.anagnostes.data.BookImporter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,7 +84,7 @@ import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.LibraryBook
 import cc.fbjorn.anagnostes.data.LibraryRepository
 import cc.fbjorn.anagnostes.data.db.BookState
-import cc.fbjorn.anagnostes.opds.BookFormat
+import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.ui.appViewModel
 import cc.fbjorn.anagnostes.ui.components.BookCover
 import cc.fbjorn.anagnostes.ui.components.MessagePane
@@ -82,10 +93,31 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class LibraryViewModel(private val library: LibraryRepository) : ViewModel() {
+class LibraryViewModel(
+    private val library: LibraryRepository,
+    private val importer: BookImporter,
+    private val appScope: CoroutineScope,
+) : ViewModel() {
     val books = library.observeBooks()
         .map<List<LibraryBook>, List<LibraryBook>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Files being imported right now. */
+    val importing = importer.inProgress
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message
+
+    /** Imports in the app scope, so leaving the screen doesn't abort the copy. */
+    fun import(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        appScope.launch {
+            val results = importer.import(uris)
+            _message.value = importer.summarize(results)
+        }
+    }
+
+    fun messageShown() { _message.value = null }
 
     fun delete(id: Long) { viewModelScope.launch { library.delete(id) } }
     fun retry(id: Long) { viewModelScope.launch { library.retry(id) } }
@@ -94,24 +126,52 @@ class LibraryViewModel(private val library: LibraryRepository) : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
-    val vm = appViewModel { LibraryViewModel(it.library) }
+    val vm = appViewModel { LibraryViewModel(it.library, it.importer, it.appScope) }
     val books by vm.books.collectAsStateWithLifecycle()
+    val importing by vm.importing.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    // The system file picker. "*/*" because providers often label FB2 files as octet-stream;
+    // the importer checks the content anyway.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.import(uris) }
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            vm.messageShown()
+        }
+    }
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<LibraryBook?>(null) }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.tab_library)) },
-                navigationIcon = {
-                    if (navigator.canNavigateBack()) {
-                        IconButton(onClick = { scope.launch { navigator.navigateBack() } }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.tab_library)) },
+                    navigationIcon = {
+                        if (navigator.canNavigateBack()) {
+                            IconButton(onClick = { scope.launch { navigator.navigateBack() } }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                    actions = {
+                        IconButton(onClick = { picker.launch(arrayOf("*/*")) }) {
+                            Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
+                        }
+                    },
+                )
+                if (importing > 0) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(
+                        stringResource(R.string.importing_books),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+            }
         },
     ) { padding ->
         val list = books
@@ -124,6 +184,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                     message = stringResource(R.string.library_empty_hint),
                 ) {
                     Button(onClick = onBrowseCatalogs) { Text(stringResource(R.string.browse_catalogs)) }
+                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.add_books)) }
                 }
                 else -> NavigableListDetailPaneScaffold(
                     navigator = navigator,
@@ -247,6 +308,12 @@ private fun BookDetails(item: LibraryBook, onDelete: () -> Unit, onRetry: () -> 
                 Text(book.title, style = MaterialTheme.typography.titleLarge)
                 if (book.authors.isNotBlank()) {
                     Text(book.authors, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                book.series?.let { series ->
+                    Text(
+                        book.seriesIndex?.let { stringResource(R.string.series_entry, series, it) } ?: series,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
                 val format = book.format?.let { runCatching { BookFormat.valueOf(it).label }.getOrDefault(it) }
                 val meta = listOfNotNull(

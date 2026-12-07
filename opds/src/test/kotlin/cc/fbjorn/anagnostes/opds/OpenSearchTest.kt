@@ -1,5 +1,7 @@
 package cc.fbjorn.anagnostes.opds
 
+import cc.fbjorn.anagnostes.formats.BookFormat
+
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

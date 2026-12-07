@@ -1,11 +1,20 @@
 package cc.fbjorn.anagnostes.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [ServerEntity::class, BookEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [ServerEntity::class, BookEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [
+        // v2: nullable downloadUrl (imported files), contentHash, series
+        AutoMigration(from = 1, to = 2),
+    ],
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun servers(): ServerDao
     abstract fun books(): BookDao

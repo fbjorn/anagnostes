@@ -18,6 +18,7 @@ kotlin {
 }
 
 dependencies {
+    api(project(":formats"))
     // URL resolution (handles relative links, unicode and unescaped characters).
     api(libs.okhttp)
     // XmlPullParser API. Android ships its own implementation; on the JVM kxml2 provides it.

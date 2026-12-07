@@ -8,7 +8,7 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.db.BookEntity
-import cc.fbjorn.anagnostes.opds.BookFormat
+import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.opds.MimeTypes
 import java.io.File
 

@@ -1,6 +1,6 @@
 package cc.fbjorn.anagnostes.download
 
-import cc.fbjorn.anagnostes.opds.BookFormat
+import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.opds.MimeTypes
 import java.net.URLDecoder
 

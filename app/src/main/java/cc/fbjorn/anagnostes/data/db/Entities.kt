@@ -24,7 +24,7 @@ enum class BookState { DOWNLOADING, READY, FAILED }
 
 @Entity(
     tableName = "books",
-    indices = [Index("downloadUrl"), Index("addedAt")],
+    indices = [Index("downloadUrl"), Index("addedAt"), Index("contentHash")],
 )
 data class BookEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -36,10 +36,13 @@ data class BookEntity(
     val publisher: String? = null,
     val issued: String? = null,
     val categories: String? = null,
+    val series: String? = null,
+    val seriesIndex: String? = null,
     /** Server the book came from (null for books imported in other ways). */
     val serverId: Long? = null,
     val entryId: String? = null,
-    val downloadUrl: String,
+    /** Acquisition URL for catalog downloads; null for files imported from the device. */
+    val downloadUrl: String? = null,
     /** Media type announced by the catalog for the acquisition link. */
     val declaredMime: String? = null,
     val coverUrl: String? = null,
@@ -50,6 +53,8 @@ data class BookEntity(
     /** BookFormat name. */
     val format: String? = null,
     val fileSize: Long = 0,
+    /** SHA-256 of the file, to recognise the same book whether downloaded or imported. */
+    val contentHash: String? = null,
     val state: BookState = BookState.DOWNLOADING,
     val error: String? = null,
     val addedAt: Long = System.currentTimeMillis(),

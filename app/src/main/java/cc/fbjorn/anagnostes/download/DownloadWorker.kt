@@ -13,7 +13,7 @@ import cc.fbjorn.anagnostes.AnagnostesApp
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.db.BookState
 import cc.fbjorn.anagnostes.data.net.await
-import cc.fbjorn.anagnostes.opds.BookFormat
+import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.opds.MimeTypes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +38,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         return try {
             container.authRegistry.awaitReady()
-            val request = Request.Builder().url(book.downloadUrl).build()
+            val url = book.downloadUrl ?: return Result.failure()
+            val request = Request.Builder().url(url).build()
             val response = container.httpClient.newCall(request).await()
             val (format, size) = response.use {
                 if (!it.isSuccessful) throw DownloadException(
@@ -78,25 +79,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 format to written
             }
 
-            val target = storage.uniqueBookFile(FileNames.bookBaseName(book.authors, book.title), format.extension)
-            withContext(Dispatchers.IO) {
-                if (!temp.renameTo(target)) {
-                    temp.copyTo(target, overwrite = true)
-                    temp.delete()
-                }
+            val finished = withContext(Dispatchers.IO) {
+                BookFinalizer(storage).finalize(temp, book, format, preferFileMetadata = false).copy(fileSize = size)
             }
-            val coverPath = book.coverUrl?.let { downloadCover(it, storage.coverFile(bookId)) }
-            dao.update(
-                book.copy(
-                    state = BookState.READY,
-                    filePath = target.absolutePath,
-                    fileName = target.name,
-                    format = format.name,
-                    fileSize = size,
-                    coverPath = coverPath,
-                    error = null,
-                ),
-            )
+            // Embedded cover first (works offline, matches the file); the catalog's cover otherwise.
+            val coverPath = finished.coverPath ?: book.coverUrl?.let { downloadCover(it, storage.newCoverFile()) }
+            dao.update(finished.copy(coverPath = coverPath))
             Result.success()
         } catch (e: CancellationException) {
             temp.delete()

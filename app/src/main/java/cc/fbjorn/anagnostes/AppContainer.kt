@@ -2,6 +2,7 @@ package cc.fbjorn.anagnostes
 
 import android.content.Context
 import androidx.work.WorkManager
+import cc.fbjorn.anagnostes.data.BookImporter
 import cc.fbjorn.anagnostes.data.LibraryRepository
 import cc.fbjorn.anagnostes.data.ServerRepository
 import cc.fbjorn.anagnostes.data.auth.AuthRegistry
@@ -24,4 +25,5 @@ class AppContainer(context: Context) {
     val bookStorage = BookStorage(context)
     val servers = ServerRepository(database.servers(), CredentialCipher(), authRegistry, appScope)
     val library = LibraryRepository(database.books(), WorkManager.getInstance(context), bookStorage)
+    val importer = BookImporter(context, database.books(), bookStorage)
 }

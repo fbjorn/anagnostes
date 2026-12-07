@@ -25,4 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "Anagnostes"
 include(":app")
 include(":opds")
+include(":formats")
  

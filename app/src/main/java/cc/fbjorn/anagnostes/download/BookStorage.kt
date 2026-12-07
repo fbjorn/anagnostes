@@ -2,6 +2,7 @@ package cc.fbjorn.anagnostes.download
 
 import android.content.Context
 import java.io.File
+import java.util.UUID
 
 /**
  * Where books live. App-specific external storage needs no permissions and is visible
@@ -24,5 +25,8 @@ class BookStorage(context: Context) {
 
     fun tempFile(bookId: Long) = File(booksDir, ".download-$bookId.part")
 
-    fun coverFile(bookId: Long) = File(coversDir, "$bookId.img")
+    fun importTempFile(): File = File.createTempFile(".import-", ".part", booksDir)
+
+    /** A new file for a cover image (unique, so deleting one book never removes another's cover). */
+    fun newCoverFile(): File = File(coversDir, "${UUID.randomUUID()}.img")
 }

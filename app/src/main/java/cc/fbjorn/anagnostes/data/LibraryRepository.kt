@@ -49,7 +49,7 @@ class LibraryRepository(
     fun observeByDownloadUrls(urls: List<String>): Flow<Map<String, LibraryBook>> =
         if (urls.isEmpty()) flowOf(emptyMap())
         else combine(dao.observeByDownloadUrls(urls), progress) { books, progress ->
-            books.associate { it.downloadUrl to LibraryBook(it, progress[it.id]) }
+            books.mapNotNull { b -> b.downloadUrl?.let { it to LibraryBook(b, progress[b.id]) } }.toMap()
         }
 
     suspend fun get(id: Long): BookEntity? = dao.get(id)

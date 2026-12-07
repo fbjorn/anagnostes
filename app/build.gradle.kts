@@ -47,6 +47,7 @@ ksp {
 
 dependencies {
     implementation(project(":opds"))
+    implementation(project(":formats"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -46,6 +46,9 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE downloadUrl = :url LIMIT 1")
     suspend fun findByDownloadUrl(url: String): BookEntity?
 
+    @Query("SELECT * FROM books WHERE contentHash = :hash LIMIT 1")
+    suspend fun findByHash(hash: String): BookEntity?
+
     @Insert
     suspend fun insert(book: BookEntity): Long
 
