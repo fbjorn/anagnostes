@@ -55,6 +55,24 @@ interface BookDao {
     @Update
     suspend fun update(book: BookEntity)
 
+    @Query("UPDATE books SET lastLocator = :locator, progression = :progression, lastReadAt = :readAt WHERE id = :id")
+    suspend fun updateReadingProgress(id: Long, locator: String, progression: Float, readAt: Long)
+
     @Delete
     suspend fun delete(book: BookEntity)
+}
+
+@Dao
+interface BookmarkDao {
+    @Query("SELECT * FROM bookmarks WHERE bookId = :bookId ORDER BY progression, createdAt")
+    fun observe(bookId: Long): Flow<List<BookmarkEntity>>
+
+    @Insert
+    suspend fun insert(bookmark: BookmarkEntity): Long
+
+    @Query("DELETE FROM bookmarks WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM bookmarks WHERE bookId = :bookId")
+    suspend fun deleteForBook(bookId: Long)
 }

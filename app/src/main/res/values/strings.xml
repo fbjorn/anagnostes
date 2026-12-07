@@ -110,6 +110,77 @@
     </plurals>
     <string name="series_entry">%1$s #%2$s</string>
 
+    <!-- Reader -->
+    <string name="read">Read</string>
+    <string name="details">Details</string>
+    <string name="reader_open_failed">Could not open this book</string>
+    <string name="reader_page_counter">%1$d / %2$d</string>
+    <string name="reader_page_of">Page %1$d of %2$d</string>
+    <string name="reader_page_short">p. %1$d</string>
+    <string name="reader_percent">%1$d%%</string>
+    <string name="reader_progress_percent">%1$d%% read</string>
+    <string name="reader_finished">Finished</string>
+    <plurals name="reader_pages_left_chapter">
+        <item quantity="one">%1$d page left in chapter</item>
+        <item quantity="other">%1$d pages left in chapter</item>
+    </plurals>
+    <plurals name="reader_pages_left_book">
+        <item quantity="one">%1$d page left in book</item>
+        <item quantity="other">%1$d pages left in book</item>
+    </plurals>
+    <string name="reader_contents">Contents</string>
+    <string name="reader_no_contents">This book has no table of contents</string>
+    <string name="reader_bookmarks">Bookmarks</string>
+    <string name="reader_bookmarks_count">Bookmarks (%1$d)</string>
+    <string name="reader_add_bookmark">Bookmark this page</string>
+    <string name="reader_remove_bookmark">Remove bookmark</string>
+    <string name="reader_bookmarked">Bookmarked page</string>
+    <string name="reader_no_bookmarks">No bookmarks yet</string>
+    <string name="reader_no_bookmarks_hint">Tap the bookmark icon in the reader menu to save a page.</string>
+    <string name="reader_bookmark_untitled">Bookmark</string>
+    <string name="reader_bookmark_meta">Page %1$d · %2$s</string>
+    <string name="reader_search">Search in book</string>
+    <string name="reader_search_hint">Search in book</string>
+    <string name="reader_search_too_short">Type at least %1$d characters</string>
+    <string name="reader_search_nothing">Nothing found for “%1$s”</string>
+    <string name="reader_search_truncated">Showing the first %1$d results</string>
+    <plurals name="reader_search_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <string name="reader_settings">Text and appearance</string>
+    <string name="reader_theme_light">Light</string>
+    <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_theme_paper">Paper</string>
+    <string name="reader_theme_dusk">Dusk</string>
+    <string name="reader_theme_dark">Dark</string>
+    <string name="reader_theme_black">Black</string>
+    <string name="reader_font_size">Font size</string>
+    <string name="reader_smaller">Smaller text</string>
+    <string name="reader_larger">Larger text</string>
+    <string name="reader_font_original">Original</string>
+    <string name="reader_font_serif">Serif</string>
+    <string name="reader_font_sans">Sans</string>
+    <string name="reader_font_mono">Mono</string>
+    <string name="reader_font_dyslexic">OpenDyslexic</string>
+    <string name="reader_font_weight">Font weight</string>
+    <string name="reader_margins">Margins</string>
+    <string name="reader_line_height">Line spacing</string>
+    <string name="reader_paragraph_spacing">Paragraph spacing</string>
+    <string name="reader_paragraph_indent">Paragraph indent</string>
+    <string name="reader_alignment">Alignment</string>
+    <string name="reader_align_original">Original</string>
+    <string name="reader_align_start">Left</string>
+    <string name="reader_align_justify">Justified</string>
+    <string name="reader_layout">Page turning</string>
+    <string name="reader_layout_paged">Pages</string>
+    <string name="reader_layout_scroll">Scrolling</string>
+    <string name="reader_hyphenation">Hyphenation</string>
+    <string name="reader_publisher_styles">Book’s own formatting</string>
+    <string name="reader_publisher_styles_hint">Line spacing, alignment and paragraph settings turn this off</string>
+    <string name="reader_keep_screen_on">Keep screen on</string>
+    <string name="reader_reset_settings">Reset to defaults</string>
+
     <!-- Downloads -->
     <string name="downloads_channel">Downloads</string>
     <string name="downloading_book">Downloading a book</string>

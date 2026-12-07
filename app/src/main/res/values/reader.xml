@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="reader_navigator" type="id" />
+    <!-- Strips above and below the text for the chapter title and the page counter. -->
+    <dimen name="reader_strip_height">28dp</dimen>
+</resources>

@@ -11,6 +11,8 @@ import cc.fbjorn.anagnostes.data.db.AppDatabase
 import cc.fbjorn.anagnostes.data.net.OpdsClient
 import cc.fbjorn.anagnostes.data.net.createHttpClient
 import cc.fbjorn.anagnostes.download.BookStorage
+import cc.fbjorn.anagnostes.reader.PublicationOpenerHolder
+import cc.fbjorn.anagnostes.reader.ReaderSettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +26,8 @@ class AppContainer(context: Context) {
     val opdsClient = OpdsClient(httpClient, authRegistry)
     val bookStorage = BookStorage(context)
     val servers = ServerRepository(database.servers(), CredentialCipher(), authRegistry, appScope)
-    val library = LibraryRepository(database.books(), WorkManager.getInstance(context), bookStorage)
+    val library = LibraryRepository(database.books(), database.bookmarks(), WorkManager.getInstance(context), bookStorage)
     val importer = BookImporter(context, database.books(), bookStorage)
+    val readerSettings = ReaderSettingsStore(context)
+    val publications = PublicationOpenerHolder(context)
 }

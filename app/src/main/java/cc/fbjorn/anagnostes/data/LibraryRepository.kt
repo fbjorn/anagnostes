@@ -7,6 +7,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import cc.fbjorn.anagnostes.data.db.BookDao
+import cc.fbjorn.anagnostes.data.db.BookmarkDao
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookState
 import cc.fbjorn.anagnostes.download.BookStorage
@@ -28,6 +29,7 @@ data class LibraryBook(val book: BookEntity, val progress: Float?) {
 
 class LibraryRepository(
     private val dao: BookDao,
+    private val bookmarks: BookmarkDao,
     private val workManager: WorkManager,
     private val storage: BookStorage,
 ) {
@@ -97,6 +99,7 @@ class LibraryRepository(
             book.coverPath?.let { File(it).delete() }
             storage.tempFile(bookId).delete()
         }
+        bookmarks.deleteForBook(bookId)
         dao.delete(book)
     }
 

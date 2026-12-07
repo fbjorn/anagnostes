@@ -1,0 +1,331 @@
+package cc.fbjorn.anagnostes.reader.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cc.fbjorn.anagnostes.R
+import cc.fbjorn.anagnostes.reader.Panel
+import cc.fbjorn.anagnostes.reader.ReaderColors
+import cc.fbjorn.anagnostes.reader.ReaderSession
+import cc.fbjorn.anagnostes.reader.ReaderState
+import cc.fbjorn.anagnostes.reader.ReaderViewModel
+import cc.fbjorn.anagnostes.reader.ReadingPosition
+import cc.fbjorn.anagnostes.ui.components.MessagePane
+import cc.fbjorn.anagnostes.ui.theme.AnagnostesTheme
+import kotlin.math.roundToInt
+
+/** Everything drawn over Readium's navigator. */
+@Composable
+fun ReaderScreen(vm: ReaderViewModel, onClose: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val panel by vm.panel.collectAsStateWithLifecycle()
+    val colors = settings.colors
+
+    // Menus follow the reading theme: dark pages get dark menus.
+    AnagnostesTheme(darkTheme = colors.isDark) {
+        BackHandler(enabled = panel != Panel.NONE) { vm.back() }
+
+        when (val s = state) {
+            ReaderState.Loading -> Box(
+                Modifier.fillMaxSize().background(Color(colors.background)),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator(color = Color(colors.text).copy(alpha = 0.6f)) }
+
+            is ReaderState.Failed -> Surface(Modifier.fillMaxSize()) {
+                MessagePane(
+                    icon = Icons.Outlined.ErrorOutline,
+                    title = stringResource(R.string.reader_open_failed),
+                    message = s.message,
+                ) {
+                    Button(onClick = onClose) { Text(stringResource(R.string.back)) }
+                }
+            }
+
+            is ReaderState.Ready -> ReadyOverlay(vm, s.session, panel, colors, onClose)
+        }
+    }
+}
+
+@Composable
+private fun ReadyOverlay(
+    vm: ReaderViewModel,
+    session: ReaderSession,
+    panel: Panel,
+    colors: ReaderColors,
+    onClose: () -> Unit,
+) {
+    val position by vm.position.collectAsStateWithLifecycle()
+    val pageBookmarks by vm.pageBookmarks.collectAsStateWithLifecycle()
+
+    Box(Modifier.fillMaxSize()) {
+        PageStrips(position, session.outline.pageCount, colors, bookmarked = pageBookmarks.isNotEmpty())
+
+        // Taps outside the menu bars close the menu (the settings panel has its own scrim).
+        if (panel == Panel.MENU) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        vm.showPanel(Panel.NONE)
+                    },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = panel == Panel.MENU,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            MenuTopBar(
+                session = session,
+                bookmarked = pageBookmarks.isNotEmpty(),
+                onBack = onClose,
+                onSearch = { vm.showPanel(Panel.SEARCH) },
+                onBookmark = vm::toggleBookmark,
+                onSettings = { vm.showPanel(Panel.SETTINGS) },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = panel == Panel.MENU,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            MenuBottomBar(
+                session = session,
+                position = position,
+                onOpenContents = { vm.showPanel(Panel.CONTENTS) },
+                onGoToPage = vm::goToPage,
+            )
+        }
+
+        if (panel == Panel.SETTINGS) {
+            SettingsPanel(vm, onDismiss = { vm.showPanel(Panel.NONE) })
+        }
+
+        AnimatedVisibility(visible = panel == Panel.CONTENTS, enter = fadeIn(), exit = fadeOut()) {
+            ContentsPanel(vm, session, position, onBack = { vm.back() })
+        }
+
+        AnimatedVisibility(visible = panel == Panel.SEARCH, enter = fadeIn(), exit = fadeOut()) {
+            SearchPanel(vm, onBack = { vm.back() })
+        }
+    }
+}
+
+/** Chapter title above the text and the X / Y page counter below it, always visible. */
+@Composable
+private fun PageStrips(position: ReadingPosition?, pageCount: Int, colors: ReaderColors, bookmarked: Boolean) {
+    val textColor = Color(colors.text).copy(alpha = 0.55f)
+    val style = MaterialTheme.typography.labelMedium
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(28.dp).padding(horizontal = 32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val chapter = position?.chapter?.entry?.title ?: position?.locator?.title
+            if (chapter != null) {
+                Text(chapter, style = style, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (bookmarked) {
+                Icon(
+                    Icons.Filled.Bookmark,
+                    contentDescription = stringResource(R.string.reader_bookmarked),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(top = 2.dp),
+                )
+            }
+        }
+        val page = position?.page
+        if (page != null && pageCount > 0) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.reader_page_counter, page, pageCount), style = style, color = textColor)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuTopBar(
+    session: ReaderSession,
+    bookmarked: Boolean,
+    onBack: () -> Unit,
+    onSearch: () -> Unit,
+    onBookmark: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .height(64.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text(session.book.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (session.book.authors.isNotBlank()) {
+                    Text(
+                        session.book.authors,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.reader_search)) }
+            IconButton(onClick = onBookmark) {
+                if (bookmarked) {
+                    Icon(Icons.Filled.Bookmark, stringResource(R.string.reader_remove_bookmark), tint = MaterialTheme.colorScheme.primary)
+                } else {
+                    Icon(Icons.Outlined.BookmarkBorder, stringResource(R.string.reader_add_bookmark))
+                }
+            }
+            IconButton(onClick = onSettings) { Icon(Icons.Outlined.FormatSize, stringResource(R.string.reader_settings)) }
+        }
+    }
+}
+
+@Composable
+private fun MenuBottomBar(
+    session: ReaderSession,
+    position: ReadingPosition?,
+    onOpenContents: () -> Unit,
+    onGoToPage: (Int) -> Unit,
+) {
+    val outline = session.outline
+    val pageCount = outline.pageCount
+    val page = position?.page ?: 1
+    // While dragging the slider, show where the reader would land.
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val shownPage = dragging?.roundToInt() ?: page
+    val shownChapter = if (dragging != null) outline.chapterAt(shownPage) else position?.chapter
+
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(bottom = 8.dp),
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenContents)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.List, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        shownChapter?.entry?.title ?: stringResource(R.string.reader_contents),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (shownChapter != null && pageCount > 0) {
+                        val left = shownChapter.pagesLeft
+                        Text(
+                            if (shownChapter.isLastChapter) pluralStringResource(R.plurals.reader_pages_left_book, left, left)
+                            else pluralStringResource(R.plurals.reader_pages_left_chapter, left, left),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.reader_contents))
+            }
+
+            if (pageCount > 1) {
+                Slider(
+                    value = dragging ?: page.toFloat(),
+                    onValueChange = { dragging = it },
+                    onValueChangeFinished = {
+                        dragging?.let { onGoToPage(it.roundToInt()) }
+                        dragging = null
+                    },
+                    valueRange = 1f..pageCount.toFloat(),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(R.string.reader_page_of, shownPage, pageCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val percent = if (pageCount > 0) (shownPage * 100f / pageCount).roundToInt() else 0
+                Text(
+                    stringResource(R.string.reader_percent, percent),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}

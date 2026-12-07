@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Refresh
@@ -92,6 +93,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private val EPUB_PICKER_TYPES = arrayOf("application/epub+zip", "application/octet-stream")
 
@@ -145,6 +147,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<LibraryBook?>(null) }
+    val context = LocalContext.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -200,10 +203,13 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                                 modifier = Modifier.fillMaxSize(),
                             ) {
                                 items(list, key = { it.id }) { item ->
+                                    val showDetails = { scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, item.id) } }
                                     ShelfItem(
                                         item = item,
                                         selected = navigator.currentDestination?.contentKey == item.id,
-                                        onClick = { scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, item.id) } },
+                                        // Ready books open in the reader; the rest (and long presses) show details.
+                                        onClick = { if (item.book.isReadable) openReader(context, item.book) else showDetails() },
+                                        onLongClick = { showDetails() },
                                     )
                                 }
                             }
@@ -242,13 +248,13 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
 }
 
 @Composable
-private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit) {
+private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val book = item.book
     Column(
         Modifier
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(4.dp),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
@@ -266,7 +272,16 @@ private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit)
                     Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Outlined.ErrorOutline, null, tint = Color.White, modifier = Modifier.size(36.dp)) }
-                BookState.READY -> book.format?.let { f ->
+                BookState.READY -> if (book.lastReadAt != null) {
+                    // Reading progress along the bottom of the cover.
+                    LinearProgressIndicator(
+                        progress = { book.progression },
+                        drawStopIndicator = {},
+                        gapSize = 0.dp,
+                        trackColor = Color.Black.copy(alpha = 0.35f),
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp),
+                    )
+                } else book.format?.let { f ->
                     val label = runCatching { BookFormat.valueOf(f).label }.getOrDefault(f)
                     Text(
                         label,
@@ -292,7 +307,20 @@ private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit)
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (book.state == BookState.READY && book.lastReadAt != null) {
+            Text(
+                readingProgressLabel(book.progression),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
+}
+
+@Composable
+private fun readingProgressLabel(progression: Float): String {
+    val percent = (progression * 100).roundToInt()
+    return if (percent >= 100) stringResource(R.string.reader_finished) else stringResource(R.string.reader_progress_percent, percent)
 }
 
 @Composable
@@ -355,18 +383,33 @@ private fun BookDetails(item: LibraryBook, onDelete: () -> Unit, onRetry: () -> 
                     OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.remove)) }
                 }
             }
-            BookState.READY -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { openBookWith(context, book) }) {
-                    Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.open_with))
+            BookState.READY -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (book.lastReadAt != null) {
+                    LinearProgressIndicator(progress = { book.progression }, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        readingProgressLabel(book.progression),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                FilledTonalButton(onClick = { shareBook(context, book) }) {
-                    Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.share))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (book.isReadable) {
+                        Button(onClick = { openReader(context, book) }) {
+                            Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.read))
+                        }
+                    }
+                    FilledTonalButton(onClick = { shareBook(context, book) }) {
+                        Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.share))
+                    }
+                    IconButton(onClick = { openBookWith(context, book) }) {
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with))
+                    }
+                    IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
                 }
-                IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
             }
         }
 

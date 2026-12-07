@@ -8,6 +8,8 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.db.BookEntity
+import cc.fbjorn.anagnostes.data.db.BookState
+import cc.fbjorn.anagnostes.reader.ReaderActivity
 import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.opds.MimeTypes
 import java.io.File
@@ -32,7 +34,19 @@ fun shareBook(context: Context, book: BookEntity) {
     context.startActivity(Intent.createChooser(intent, book.title))
 }
 
-/** Opens the book in another installed reader (until our own reader exists). */
+/** Our own reader handles EPUB files that finished downloading. */
+val BookEntity.isReadable: Boolean
+    get() = state == BookState.READY && format == BookFormat.EPUB.name && filePath != null
+
+fun openReader(context: Context, book: BookEntity) {
+    if (book.filePath?.let(::File)?.exists() != true) {
+        Toast.makeText(context, R.string.file_missing, Toast.LENGTH_SHORT).show()
+        return
+    }
+    context.startActivity(ReaderActivity.intent(context, book.id))
+}
+
+/** Opens the book in another installed reader app. */
 fun openBookWith(context: Context, book: BookEntity) {
     val uri = book.contentUri(context) ?: return Toast.makeText(context, R.string.file_missing, Toast.LENGTH_SHORT).show()
     val intent = Intent(Intent.ACTION_VIEW).apply {

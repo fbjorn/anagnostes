@@ -1,5 +1,6 @@
 package cc.fbjorn.anagnostes.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -58,4 +59,25 @@ data class BookEntity(
     val state: BookState = BookState.DOWNLOADING,
     val error: String? = null,
     val addedAt: Long = System.currentTimeMillis(),
+    /** Last reading position: a Readium Locator serialized as JSON. */
+    val lastLocator: String? = null,
+    /** How far into the book the reader got, 0..1 (Readium total progression). */
+    @ColumnInfo(defaultValue = "0") val progression: Float = 0f,
+    val lastReadAt: Long? = null,
+)
+
+@Entity(tableName = "bookmarks", indices = [Index("bookId")])
+data class BookmarkEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val bookId: Long,
+    /** Readium Locator serialized as JSON. */
+    val locator: String,
+    /** Readium position (1-based "page") the bookmark points at, used to match the current page. */
+    val position: Int?,
+    /** Total progression 0..1, used for ordering. */
+    val progression: Double,
+    val chapter: String? = null,
+    /** A bit of the page text, to recognise the bookmark in the list. */
+    val snippet: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
 )
