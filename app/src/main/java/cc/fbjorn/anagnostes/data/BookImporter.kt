@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Adds book files from other apps (share sheet, "open with", the system file picker) to the shelf.
- * The file type is detected from its contents, because senders often label FB2 files as
- * application/octet-stream or give no useful name.
+ * The file type is detected from its contents (names and MIME types from other apps are unreliable);
+ * only supported formats (EPUB for now) are kept.
  */
 class BookImporter(
     private val context: Context,
@@ -32,7 +32,8 @@ class BookImporter(
     sealed interface Result {
         data class Added(val book: BookEntity) : Result
         data class Duplicate(val book: BookEntity) : Result
-        data class Unsupported(val name: String) : Result
+        /** [format] is what the file turned out to be (UNKNOWN if not a book at all). */
+        data class Unsupported(val name: String, val format: BookFormat) : Result
         data class Failed(val name: String, val error: Throwable) : Result
     }
 
@@ -40,7 +41,7 @@ class BookImporter(
     /** Number of files being imported right now (drives the shelf's progress indicator). */
     val inProgress: StateFlow<Int> = _inProgress.asStateFlow()
 
-    private val importable = setOf(BookFormat.EPUB, BookFormat.FB2, BookFormat.FB2_ZIP)
+    private fun importable(format: BookFormat) = format.supported
 
     suspend fun import(uris: List<Uri>): List<Result> {
         _inProgress.update { it + uris.size }
@@ -61,16 +62,16 @@ class BookImporter(
             input.use { inp -> temp.outputStream().use { out -> inp.copyTo(out) } }
 
             val format = BookFiles.detect(temp)
-            if (format !in importable) {
+            if (!importable(format)) {
                 temp.delete()
-                return@withContext Result.Unsupported(name)
+                return@withContext Result.Unsupported(name, format)
             }
             val hash = BookFinalizer.sha256(temp)
             dao.findByHash(hash)?.let { existing ->
                 temp.delete()
                 return@withContext Result.Duplicate(existing)
             }
-            val fallbackTitle = name.removeSuffix(".zip").removeSuffix(".fb2").removeSuffix(".epub").ifBlank { name }
+            val fallbackTitle = name.removeSuffix(".epub").ifBlank { name }
             val book = BookFinalizer(storage).finalize(
                 temp,
                 BookEntity(title = fallbackTitle, authors = "", state = BookState.READY),
@@ -101,7 +102,9 @@ class BookImporter(
             return when (val r = results.single()) {
                 is Result.Added -> res.getString(R.string.import_added_one, r.book.title)
                 is Result.Duplicate -> res.getString(R.string.import_duplicate_one, r.book.title)
-                is Result.Unsupported -> res.getString(R.string.import_unsupported_one, r.name)
+                is Result.Unsupported ->
+                    if (r.format == BookFormat.UNKNOWN || r.format == BookFormat.ZIP) res.getString(R.string.import_unsupported_one, r.name)
+                    else res.getString(R.string.import_unsupported_format, r.name, r.format.label)
                 is Result.Failed -> res.getString(R.string.import_failed_one, r.name)
             }
         }

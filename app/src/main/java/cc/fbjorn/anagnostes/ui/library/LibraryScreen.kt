@@ -93,6 +93,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private val EPUB_PICKER_TYPES = arrayOf("application/epub+zip", "application/octet-stream")
+
 class LibraryViewModel(
     private val library: LibraryRepository,
     private val importer: BookImporter,
@@ -131,8 +133,8 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     val importing by vm.importing.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    // The system file picker. "*/*" because providers often label FB2 files as octet-stream;
-    // the importer checks the content anyway.
+    // The system file picker. octet-stream too: some providers don't know the EPUB type.
+    // The importer checks the content anyway.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.import(uris) }
     LaunchedEffect(message) {
         message?.let {
@@ -158,7 +160,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                         }
                     },
                     actions = {
-                        IconButton(onClick = { picker.launch(arrayOf("*/*")) }) {
+                        IconButton(onClick = { picker.launch(EPUB_PICKER_TYPES) }) {
                             Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
                         }
                     },
@@ -184,7 +186,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                     message = stringResource(R.string.library_empty_hint),
                 ) {
                     Button(onClick = onBrowseCatalogs) { Text(stringResource(R.string.browse_catalogs)) }
-                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.add_books)) }
+                    OutlinedButton(onClick = { picker.launch(EPUB_PICKER_TYPES) }) { Text(stringResource(R.string.add_books)) }
                 }
                 else -> NavigableListDetailPaneScaffold(
                     navigator = navigator,

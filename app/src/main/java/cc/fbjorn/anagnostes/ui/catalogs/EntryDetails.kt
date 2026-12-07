@@ -45,6 +45,7 @@ import androidx.core.net.toUri
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.LibraryBook
 import cc.fbjorn.anagnostes.data.db.BookState
+import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.opds.MimeTypes
 import cc.fbjorn.anagnostes.opds.OpdsEntry
 import cc.fbjorn.anagnostes.opds.OpdsLink
@@ -85,7 +86,8 @@ fun EntryDetails(
         if (entry.acquisitionLinks.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.formats), style = MaterialTheme.typography.titleSmall)
-                entry.acquisitionLinks.forEach { link ->
+                // Supported formats (EPUB) first.
+                entry.acquisitionLinks.sortedByDescending { MimeTypes.formatOf(it.effectiveType).supported }.forEach { link ->
                     AcquisitionRow(link, libraryState[link.href], onDownload = { onDownload(link) }, onRetry = onRetry)
                 }
             }
@@ -121,12 +123,14 @@ fun EntryDetails(
 private fun AcquisitionRow(link: OpdsLink, book: LibraryBook?, onDownload: () -> Unit, onRetry: (Long) -> Unit) {
     val context = LocalContext.current
     val format = MimeTypes.formatOf(link.effectiveType)
+    // Unknown types: the link title or the raw media type says more than "FILE".
+    val label = if (format == BookFormat.UNKNOWN) link.title ?: MimeTypes.normalize(link.effectiveType) ?: format.label else format.label
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(link.title?.takeIf { format == cc.fbjorn.anagnostes.formats.BookFormat.UNKNOWN } ?: format.label, style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.bodyLarge)
             if (!format.supported) {
                 Text(
-                    stringResource(R.string.format_not_supported),
+                    stringResource(R.string.format_not_supported, label),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

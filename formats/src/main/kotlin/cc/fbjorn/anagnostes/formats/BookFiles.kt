@@ -3,7 +3,10 @@ package cc.fbjorn.anagnostes.formats
 import java.io.File
 import java.util.zip.ZipFile
 
-/** Detects book formats from file contents and extracts embedded metadata. */
+/**
+ * Detects book formats from file contents and extracts embedded metadata.
+ * Detection knows more formats than we support, so users get told what a file is.
+ */
 object BookFiles {
 
     /** Format by content (magic bytes / structure), independent of file name or MIME type. */
@@ -41,12 +44,6 @@ object BookFiles {
     fun readMetadata(file: File, format: BookFormat): BookMetadata? = try {
         when (format) {
             BookFormat.EPUB -> ZipFile(file).use { EpubMetadata.read(it) }
-            BookFormat.FB2 -> file.inputStream().buffered().use { Fb2Metadata.read(it) }
-            BookFormat.FB2_ZIP -> ZipFile(file).use { zip ->
-                val entry = zip.entries().asSequence().firstOrNull { !it.isDirectory && it.name.endsWith(".fb2", ignoreCase = true) }
-                    ?: throw FormatException("No .fb2 file in the archive")
-                zip.getInputStream(entry).buffered().use { Fb2Metadata.read(it) }
-            }
             else -> null
         }
     } catch (e: Exception) {

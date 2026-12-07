@@ -8,6 +8,8 @@ import java.util.zip.ZipFile
  * and the cover image (EPUB 3 `properties="cover-image"`, EPUB 2 `<meta name="cover">`,
  * or an image item that looks like a cover).
  */
+class FormatException(message: String) : Exception(message)
+
 object EpubMetadata {
     private const val MAX_COVER_BYTES = 10L * 1024 * 1024
 

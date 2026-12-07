@@ -8,7 +8,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.util.Base64
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -128,57 +127,15 @@ class BookFilesTest {
         assertArrayEquals(png, meta.cover!!.bytes)
     }
 
-    private fun fb2(encoding: String = "UTF-8", withCover: Boolean = true): ByteArray {
-        val cover = Base64.getMimeEncoder().encodeToString(png)
-        return """<?xml version="1.0" encoding="$encoding"?>
-            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
-              <description>
-                <title-info>
-                  <genre>prose_classic</genre>
-                  <author><first-name>Лев</first-name><middle-name>Николаевич</middle-name><last-name>Толстой</last-name></author>
-                  <author><nickname>anon</nickname></author>
-                  <book-title>Война и мир</book-title>
-                  <annotation><p>Роман-<emphasis>эпопея</emphasis> &amp; не только.</p><empty-line/><p>Том 1</p></annotation>
-                  <date value="1869-01-01">1869</date>
-                  ${if (withCover) "<coverpage><image l:href=\"#cover.png\"/></coverpage>" else ""}
-                  <lang>ru</lang>
-                  <sequence name="Война и мир" number="1"/>
-                </title-info>
-                <publish-info><publisher>Эксмо</publisher><year>2010</year><isbn>978-5-699</isbn></publish-info>
-              </description>
-              <body><section><p>Eh bien, mon prince.</p></section></body>
-              <binary id="other.jpg" content-type="image/jpeg">AAAA</binary>
-              <binary id="cover.png" content-type="image/png">$cover</binary>
-            </FictionBook>""".trimIndent().toByteArray(charset(encoding))
-    }
-
     @Test
-    fun `reads fb2 in windows-1251 with cover binary`() {
-        val file = tmp.newFile("book.fb2").apply { writeBytes(fb2("windows-1251")) }
+    fun `detects fb2 but does not read it (not supported for now)`() {
+        val fb2 = """<?xml version="1.0" encoding="windows-1251"?>
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description/></FictionBook>""".toByteArray()
+        val file = tmp.newFile("book.fb2").apply { writeBytes(fb2) }
         assertEquals(BookFormat.FB2, BookFiles.detect(file))
-        val meta = BookFiles.readMetadata(file, BookFormat.FB2)!!
-        assertEquals("Война и мир", meta.title)
-        assertEquals(listOf("Лев Николаевич Толстой", "anon"), meta.authors)
-        assertEquals("<p>Роман-<i>эпопея</i> &amp; не только.</p><br><p>Том 1</p>", meta.description)
-        assertTrue(meta.descriptionIsHtml)
-        assertEquals("ru", meta.language)
-        assertEquals("1869-01-01", meta.date)
-        assertEquals("Эксмо", meta.publisher)
-        assertEquals(listOf("prose_classic"), meta.subjects)
-        assertEquals("Война и мир", meta.series)
-        assertEquals("1", meta.seriesIndex)
-        assertEquals(listOf("978-5-699"), meta.identifiers)
-        assertArrayEquals(png, meta.cover!!.bytes)
-        assertEquals("image/png", meta.cover!!.mimeType)
-    }
-
-    @Test
-    fun `reads zipped fb2`() {
-        val file = zip("book.fb2.zip", listOf("Tolstoy.Voina_i_mir.fb2" to fb2(withCover = false)))
-        assertEquals(BookFormat.FB2_ZIP, BookFiles.detect(file))
-        val meta = BookFiles.readMetadata(file, BookFormat.FB2_ZIP)!!
-        assertEquals("Война и мир", meta.title)
-        assertNull(meta.cover)
+        assertEquals(false, BookFormat.FB2.supported)
+        assertNull(BookFiles.readMetadata(file, BookFormat.FB2))
+        assertEquals(BookFormat.FB2_ZIP, BookFiles.detect(zip("book.fb2.zip", listOf("a.fb2" to fb2))))
     }
 
     @Test
@@ -186,6 +143,6 @@ class BookFilesTest {
         assertEquals(BookFormat.PDF, BookFiles.detect(tmp.newFile("a").apply { writeText("%PDF-1.7 ...") }))
         assertEquals(BookFormat.UNKNOWN, BookFiles.detect(tmp.newFile("b").apply { writeText("<html><body>hi</body></html>") }))
         assertEquals(BookFormat.ZIP, BookFiles.detect(zip("c.zip", listOf("readme.txt" to "hi".toByteArray()))))
-        assertNull(BookFiles.readMetadata(tmp.newFile("d").apply { writeText("garbage") }, BookFormat.FB2))
+        assertNull(BookFiles.readMetadata(tmp.newFile("d").apply { writeText("garbage") }, BookFormat.EPUB))
     }
 }
