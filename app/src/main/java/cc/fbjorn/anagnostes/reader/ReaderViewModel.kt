@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.positions
@@ -81,6 +82,8 @@ data class SearchState(
 /** One-off instructions for the navigator, which lives in the activity. */
 sealed interface ReaderCommand {
     data class GoTo(val locator: Locator, val highlight: Boolean = false) : ReaderCommand
+    /** Follow a link from the text the way Readium would have. */
+    data class Follow(val link: Link) : ReaderCommand
 }
 
 const val MIN_SEARCH_LENGTH = 4
@@ -132,6 +135,10 @@ class ReaderViewModel(
 
     private val _commands = Channel<ReaderCommand>(Channel.BUFFERED)
     val commands: Flow<ReaderCommand> = _commands.receiveAsFlow()
+
+    private val _footnote = MutableStateFlow<Footnote?>(null)
+    /** Note shown in a sheet over the text, opened from a link in the text. */
+    val footnote: StateFlow<Footnote?> = _footnote.asStateFlow()
 
     private val session: ReaderSession? get() = (_state.value as? ReaderState.Ready)?.session
 
@@ -204,6 +211,29 @@ class ReaderViewModel(
             ?: return
         goTo(target)
         _panel.value = Panel.NONE
+    }
+
+    // --- Links and notes ----------------------------------------------------------------------
+
+    /** A link in the text was tapped: notes open in a sheet, anything else is followed. */
+    fun onInternalLink(link: Link, noteContent: String?) {
+        val s = session ?: return
+        viewModelScope.launch {
+            val note = withContext(Dispatchers.Default) {
+                runCatching { Footnotes.resolve(s.publication, link, noteContent) }.getOrNull()
+            }
+            if (note != null) _footnote.value = note
+            else _commands.trySend(ReaderCommand.Follow(link))
+        }
+    }
+
+    fun dismissFootnote() { _footnote.value = null }
+
+    /** Jumps to the note in the book, e.g. to read a long one or see what's around it. */
+    fun openFootnoteInBook() {
+        val note = _footnote.value ?: return
+        _footnote.value = null
+        _commands.trySend(ReaderCommand.Follow(note.link))
     }
 
     // --- Panels -------------------------------------------------------------------------------

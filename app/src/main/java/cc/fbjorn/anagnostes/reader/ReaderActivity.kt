@@ -32,6 +32,7 @@ import cc.fbjorn.anagnostes.reader.ui.ReaderScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.Decoration
+import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.css.ColCount
 import org.readium.r2.navigator.epub.css.Length
@@ -40,6 +41,7 @@ import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.util.AbsoluteUrl
 
 /**
@@ -124,6 +126,7 @@ class ReaderActivity : FragmentActivity() {
                     vm.commands.collect { command ->
                         when (command) {
                             is ReaderCommand.GoTo -> go(command)
+                            is ReaderCommand.Follow -> navigator?.go(command.link, animated = false)
                         }
                     }
                 }
@@ -218,6 +221,13 @@ class ReaderActivity : FragmentActivity() {
     }
 
     private val navigatorListener = object : EpubNavigatorFragment.Listener {
+        // Links inside the book: the view model shows notes in a sheet and sends anything else back
+        // as ReaderCommand.Follow.
+        override fun shouldFollowInternalLink(link: Link, context: HyperlinkNavigator.LinkContext?): Boolean {
+            vm.onInternalLink(link, (context as? HyperlinkNavigator.FootnoteContext)?.noteContent)
+            return false
+        }
+
         override fun onExternalLinkActivated(url: AbsoluteUrl) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, url.toString().toUri()))

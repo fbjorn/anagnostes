@@ -185,6 +185,8 @@
     <string name="downloads_channel">Downloads</string>
     <string name="downloading_book">Downloading a book</string>
 
+    <string name="reader_note_open_in_book">Go to note</string>
+
     <!-- Home-screen widget -->
     <string name="widget_label">Last book</string>
     <string name="widget_description">Cover of the book you read last; tap to continue reading</string>

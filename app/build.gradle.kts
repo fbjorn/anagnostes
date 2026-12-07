@@ -104,6 +104,8 @@ dependencies {
     implementation(libs.readium.shared)
     implementation(libs.readium.streamer)
     implementation(libs.readium.navigator)
+    // Reads link targets to show notes in a sheet (also used by Readium).
+    implementation(libs.jsoup)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)

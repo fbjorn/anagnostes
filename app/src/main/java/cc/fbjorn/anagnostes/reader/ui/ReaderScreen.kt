@@ -166,6 +166,9 @@ private fun ReadyOverlay(
         AnimatedVisibility(visible = panel == Panel.SEARCH, enter = fadeIn(), exit = fadeOut()) {
             SearchPanel(vm, onBack = { vm.back() })
         }
+
+        val footnote by vm.footnote.collectAsStateWithLifecycle()
+        footnote?.let { FootnoteSheet(it, onDismiss = vm::dismissFootnote, onOpenInBook = vm::openFootnoteInBook) }
     }
 }
 
