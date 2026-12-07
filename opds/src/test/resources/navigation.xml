@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:os="http://a9.com/-/spec/opensearch/1.1/" xmlns:opds="http://opds-spec.org/2010/catalog">
+  <id>tag:root</id>
+  <title>Книжная полка</title>
+  <updated>2026-12-01T10:00:00+01:00</updated>
+  <icon>/favicon.ico</icon>
+  <link href="/opds" rel="start" type="application/atom+xml;profile=opds-catalog"/>
+  <link href="/opds" rel="self" type="application/atom+xml;profile=opds-catalog"/>
+  <link href="/opensearch.xml" rel="search" type="application/opensearchdescription+xml"/>
+  <link href="/opds/search?searchTerms={searchTerms}" rel="search" type="application/atom+xml"/>
+  <entry>
+    <updated>2026-12-01T10:00:00+01:00</updated>
+    <id>tag:root:new</id>
+    <title>Новинки</title>
+    <content type="text">Новые поступления за неделю</content>
+    <link href="/opds/new/0/new" type="application/atom+xml;profile=opds-catalog"/>
+  </entry>
+  <entry>
+    <id>tag:root:authors</id>
+    <title>По авторам</title>
+    <link href="authors" rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" thr:count="1200" xmlns:thr="http://purl.org/syndication/thread/1.0"/>
+  </entry>
+</feed>

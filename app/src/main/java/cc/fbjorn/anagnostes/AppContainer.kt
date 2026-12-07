@@ -1,0 +1,27 @@
+package cc.fbjorn.anagnostes
+
+import android.content.Context
+import androidx.work.WorkManager
+import cc.fbjorn.anagnostes.data.LibraryRepository
+import cc.fbjorn.anagnostes.data.ServerRepository
+import cc.fbjorn.anagnostes.data.auth.AuthRegistry
+import cc.fbjorn.anagnostes.data.auth.CredentialCipher
+import cc.fbjorn.anagnostes.data.db.AppDatabase
+import cc.fbjorn.anagnostes.data.net.OpdsClient
+import cc.fbjorn.anagnostes.data.net.createHttpClient
+import cc.fbjorn.anagnostes.download.BookStorage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/** Manual dependency injection: one instance per process, owned by [AnagnostesApp]. */
+class AppContainer(context: Context) {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val database = AppDatabase.create(context)
+    val authRegistry = AuthRegistry()
+    val httpClient = createHttpClient(authRegistry)
+    val opdsClient = OpdsClient(httpClient, authRegistry)
+    val bookStorage = BookStorage(context)
+    val servers = ServerRepository(database.servers(), CredentialCipher(), authRegistry, appScope)
+    val library = LibraryRepository(database.books(), WorkManager.getInstance(context), bookStorage)
+}

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:os="http://a9.com/-/spec/opensearch/1.1/" xmlns:opds="http://opds-spec.org/2010/catalog">
+  <id>tag:search</id>
+  <title>Поиск: толстой</title>
+  <os:totalResults>42</os:totalResults>
+  <os:itemsPerPage>20</os:itemsPerPage>
+  <link href="/opds/search?searchTerms=%D1%82%D0%BE%D0%BB%D1%81%D1%82%D0%BE%D0%B9&amp;pageNumber=1" rel="next" type="application/atom+xml;profile=opds-catalog"/>
+  <link href="?sort=title" rel="http://opds-spec.org/facet" title="By title" opds:facetGroup="Sort" opds:activeFacet="true"/>
+  <link href="?sort=date" rel="http://opds-spec.org/facet" title="By date" opds:facetGroup="Sort"/>
+  <link href="?lang=ru" rel="http://opds-spec.org/facet" title="Russian" opds:facetGroup="Language" thr:count="30" xmlns:thr="http://purl.org/syndication/thread/1.0"/>
+  <entry>
+    <updated>2026-11-30T12:00:00+01:00</updated>
+    <id>tag:book:12345</id>
+    <title>Война и мир</title>
+    <author><name>Лев Толстой</name><uri>/a/1</uri></author>
+    <author><name>Translator Person</name></author>
+    <category term="prose_classic" label="Классическая проза"/>
+    <dc:language>ru</dc:language>
+    <dc:issued>1869</dc:issued>
+    <dc:publisher>Эксмо</dc:publisher>
+    <content type="text/html">&lt;p&gt;Роман-эпопея &amp;amp; не только.&lt;/p&gt;</content>
+    <link href="/opds/author/1" rel="related" type="application/atom+xml" title="Все книги автора"/>
+    <link href="/i/12345/cover.jpg" rel="http://opds-spec.org/image" type="image/jpeg"/>
+    <link href="/i/12345/cover.jpg" rel="x-stanza-cover-image" type="image/jpeg"/>
+    <link href="/i/12345/thumb.jpg" rel="http://opds-spec.org/image/thumbnail" type="image/jpeg"/>
+    <link href="/b/12345/fb2" rel="http://opds-spec.org/acquisition/open-access" type="application/fb2+zip"/>
+    <link href="/b/12345/epub" rel="http://opds-spec.org/acquisition/open-access" type="application/epub+zip"/>
+    <link href="/b/12345/mobi" rel="http://opds-spec.org/acquisition/open-access" type="application/x-mobipocket-ebook"/>
+    <link href="/b/12345" rel="alternate" type="text/html" title="Книга на сайте"/>
+  </entry>
+  <entry>
+    <id>urn:uuid:calibre-1</id>
+    <title>Anna Karenina</title>
+    <author><name>Leo Tolstoy</name></author>
+    <summary type="text">Short summary</summary>
+    <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Happy families are <b>all alike</b> &amp; more.</p></div></content>
+    <link href="/get/epub/1" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+    <link href="/buy/1" rel="http://opds-spec.org/acquisition/buy" type="text/html">
+      <opds:price currencycode="USD">1.99</opds:price>
+      <opds:indirectAcquisition type="application/vnd.adobe.adept+xml">
+        <opds:indirectAcquisition type="application/epub+zip"/>
+      </opds:indirectAcquisition>
+    </link>
+  </entry>
+</feed>

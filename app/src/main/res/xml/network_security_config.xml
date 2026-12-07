@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Many OPDS servers are self-hosted (Calibre, COPS, Kavita…) and reachable over plain HTTP on the
+  local network or use self-signed certificates installed by the user, so both are allowed.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

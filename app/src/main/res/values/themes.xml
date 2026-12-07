@@ -1,0 +1,4 @@
+<resources>
+    <!-- The UI is drawn with Compose (Material 3); this theme only covers the window before Compose starts. -->
+    <style name="Theme.Anagnostes" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

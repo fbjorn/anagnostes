@@ -1,0 +1,98 @@
+<resources>
+    <string name="app_name">Anagnostes</string>
+
+    <!-- Navigation -->
+    <string name="tab_library">My shelf</string>
+    <string name="tab_catalogs">Catalogs</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Retry</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="more">More options</string>
+    <string name="clear">Clear</string>
+    <string name="refresh">Refresh</string>
+    <string name="search">Search</string>
+
+    <!-- Loading -->
+    <string name="loading_catalog">Loading “%1$s”…</string>
+    <string name="searching_for">Searching for “%1$s”…</string>
+    <string name="loading_elapsed">Waiting for the server: %1$d s</string>
+    <string name="loading_slow_hint">This catalog is slow to respond. You can keep waiting or cancel.</string>
+    <string name="loading_cancelled">Loading cancelled</string>
+    <string name="loading_more">Loading more…</string>
+    <string name="loading_more_elapsed">Loading more… %1$d s</string>
+
+    <!-- Errors -->
+    <string name="error_auth_required">This catalog requires a login</string>
+    <string name="error_auth_failed">Wrong username or password</string>
+    <string name="error_auth_details">Check the credentials of this catalog.</string>
+    <string name="error_http">The server responded with error %1$d</string>
+    <string name="error_not_catalog">This is not an OPDS catalog</string>
+    <string name="error_not_catalog_details">The server returned a web page instead of a catalog feed. Check the URL; OPDS feeds often live under /opds.</string>
+    <string name="error_malformed">The catalog feed could not be read</string>
+    <string name="error_network">Cannot reach the server</string>
+    <string name="error_invalid_url">Invalid URL</string>
+    <string name="error_generic">Something went wrong</string>
+
+    <!-- Catalogs -->
+    <string name="add_catalog">Add catalog</string>
+    <string name="edit_catalog">Edit catalog</string>
+    <string name="add_named_catalog">Add %1$s</string>
+    <string name="no_catalogs">No catalogs yet</string>
+    <string name="no_catalogs_hint">Add an OPDS catalog: a public library or your own Calibre, Calibre-Web, COPS or Kavita server.</string>
+    <string name="has_credentials">Uses a login</string>
+    <string name="delete_catalog_title">Delete catalog?</string>
+    <string name="delete_catalog_message">“%1$s” will be removed. Downloaded books stay on your shelf.</string>
+    <string name="catalog_url">Catalog URL</string>
+    <string name="catalog_name">Name</string>
+    <string name="catalog_name_hint">Leave empty to use the catalog’s own title</string>
+    <string name="credentials_optional">Login (optional)</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="password_keep_hint">Leave empty to keep the saved password</string>
+    <string name="toggle_password">Show or hide password</string>
+    <string name="test_connection">Test connection</string>
+    <string name="connecting">Connecting…</string>
+    <string name="connecting_elapsed">Connecting… %1$d s</string>
+    <string name="connection_ok">Connected to “%1$s” (%2$d entries)</string>
+    <string name="edit_credentials">Edit login</string>
+
+    <!-- Feed -->
+    <string name="search_hint">Title, author…</string>
+    <string name="search_results_title">Search: %1$s</string>
+    <string name="search_unavailable">This catalog does not support search</string>
+    <string name="search_failed">Could not prepare the search</string>
+    <string name="search_no_results">Nothing found</string>
+    <string name="results_count">%1$d results</string>
+    <string name="feed_empty">This section is empty</string>
+    <string name="select_book">Select a book to see its details</string>
+    <string name="formats">Download</string>
+    <string name="format_not_supported">Not supported by the reader yet</string>
+    <string name="download">Download</string>
+    <string name="downloading">Downloading…</string>
+    <string name="in_library">On your shelf</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="related">Related</string>
+
+    <!-- Library -->
+    <string name="library_empty">Your shelf is empty</string>
+    <string name="library_empty_hint">Books you download from catalogs appear here.</string>
+    <string name="browse_catalogs">Browse catalogs</string>
+    <string name="open_with">Open with…</string>
+    <string name="share">Share</string>
+    <string name="cancel_download">Cancel download</string>
+    <string name="download_failed">Download failed: %1$s</string>
+    <string name="delete_book_title">Delete book?</string>
+    <string name="delete_book_message">“%1$s” and its file will be deleted from this device.</string>
+    <string name="file_missing">The book file is missing</string>
+    <string name="no_app_to_open">No app can open this file</string>
+
+    <!-- Downloads -->
+    <string name="downloads_channel">Downloads</string>
+    <string name="downloading_book">Downloading a book</string>
+</resources>

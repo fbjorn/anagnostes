@@ -1,0 +1,312 @@
+package cc.fbjorn.anagnostes.ui.library
+
+import android.text.format.Formatter
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
+import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import cc.fbjorn.anagnostes.R
+import cc.fbjorn.anagnostes.data.LibraryBook
+import cc.fbjorn.anagnostes.data.LibraryRepository
+import cc.fbjorn.anagnostes.data.db.BookState
+import cc.fbjorn.anagnostes.opds.BookFormat
+import cc.fbjorn.anagnostes.ui.appViewModel
+import cc.fbjorn.anagnostes.ui.components.BookCover
+import cc.fbjorn.anagnostes.ui.components.MessagePane
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class LibraryViewModel(private val library: LibraryRepository) : ViewModel() {
+    val books = library.observeBooks()
+        .map<List<LibraryBook>, List<LibraryBook>?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun delete(id: Long) { viewModelScope.launch { library.delete(id) } }
+    fun retry(id: Long) { viewModelScope.launch { library.retry(id) } }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
+    val vm = appViewModel { LibraryViewModel(it.library) }
+    val books by vm.books.collectAsStateWithLifecycle()
+    val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
+    val scope = rememberCoroutineScope()
+    var toDelete by remember { mutableStateOf<LibraryBook?>(null) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_library)) },
+                navigationIcon = {
+                    if (navigator.canNavigateBack()) {
+                        IconButton(onClick = { scope.launch { navigator.navigateBack() } }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        val list = books
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            when {
+                list == null -> Unit
+                list.isEmpty() -> MessagePane(
+                    icon = Icons.AutoMirrored.Outlined.LibraryBooks,
+                    title = stringResource(R.string.library_empty),
+                    message = stringResource(R.string.library_empty_hint),
+                ) {
+                    Button(onClick = onBrowseCatalogs) { Text(stringResource(R.string.browse_catalogs)) }
+                }
+                else -> NavigableListDetailPaneScaffold(
+                    navigator = navigator,
+                    listPane = {
+                        AnimatedPane {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(minSize = 128.dp),
+                                contentPadding = PaddingValues(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(20.dp),
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                items(list, key = { it.id }) { item ->
+                                    ShelfItem(
+                                        item = item,
+                                        selected = navigator.currentDestination?.contentKey == item.id,
+                                        onClick = { scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, item.id) } },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    detailPane = {
+                        AnimatedPane {
+                            val selected = navigator.currentDestination?.contentKey?.let { id -> list.firstOrNull { it.id == id } }
+                            if (selected == null) {
+                                MessagePane(icon = Icons.AutoMirrored.Outlined.MenuBook, title = stringResource(R.string.select_book))
+                            } else {
+                                BookDetails(selected, onDelete = { toDelete = selected }, onRetry = { vm.retry(selected.id) })
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    toDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text(stringResource(R.string.delete_book_title)) },
+            text = { Text(stringResource(R.string.delete_book_message, item.book.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.delete(item.id)
+                    toDelete = null
+                    scope.launch { if (navigator.canNavigateBack()) navigator.navigateBack() }
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit) {
+    val book = item.book
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
+            BookCover(book.coverPath ?: book.coverUrl, book.title, Modifier.fillMaxSize())
+            when (book.state) {
+                BookState.DOWNLOADING -> Box(
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val p = item.progress
+                    if (p != null) CircularProgressIndicator(progress = { p }, color = Color.White)
+                    else CircularProgressIndicator(color = Color.White)
+                }
+                BookState.FAILED -> Box(
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.ErrorOutline, null, tint = Color.White, modifier = Modifier.size(36.dp)) }
+                BookState.READY -> book.format?.let { f ->
+                    val label = runCatching { BookFormat.valueOf(f).label }.getOrDefault(f)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (book.authors.isNotBlank()) {
+            Text(
+                book.authors,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BookDetails(item: LibraryBook, onDelete: () -> Unit, onRetry: () -> Unit) {
+    val book = item.book
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row {
+            BookCover(book.coverPath ?: book.coverUrl, book.title, Modifier.width(120.dp).height(180.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(book.title, style = MaterialTheme.typography.titleLarge)
+                if (book.authors.isNotBlank()) {
+                    Text(book.authors, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                val format = book.format?.let { runCatching { BookFormat.valueOf(it).label }.getOrDefault(it) }
+                val meta = listOfNotNull(
+                    format,
+                    book.fileSize.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+                    book.language?.uppercase(),
+                    book.issued?.take(10),
+                )
+                if (meta.isNotEmpty()) {
+                    Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                book.fileName?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        when (book.state) {
+            BookState.DOWNLOADING -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.downloading), style = MaterialTheme.typography.bodyMedium)
+                val p = item.progress
+                if (p != null) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                else LinearProgressIndicator(Modifier.fillMaxWidth())
+                OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.cancel_download)) }
+            }
+            BookState.FAILED -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.download_failed, book.error.orEmpty()),
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onRetry) {
+                        Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.retry))
+                    }
+                    OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.remove)) }
+                }
+            }
+            BookState.READY -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { openBookWith(context, book) }) {
+                    Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.open_with))
+                }
+                FilledTonalButton(onClick = { shareBook(context, book) }) {
+                    Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.share))
+                }
+                IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
+            }
+        }
+
+        book.categories?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        book.summary?.let { summary ->
+            val text = remember(summary) { if (book.summaryIsHtml) AnnotatedString.fromHtml(summary) else AnnotatedString(summary) }
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.widthIn(max = 720.dp))
+        }
+    }
+}

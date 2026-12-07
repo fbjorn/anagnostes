@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Downloaded books, shared with other apps through content:// URIs. -->
+    <external-files-path name="books" path="books/" />
+    <files-path name="books_internal" path="books/" />
+</paths>

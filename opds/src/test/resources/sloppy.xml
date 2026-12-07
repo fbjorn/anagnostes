@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Sloppy&nbsp;feed</title>
+  <entry>
+    <title>No id book</title>
+    <dc:language>en</dc:language>
+    <link href="book one.fb2" rel="http://opds-spec.org/acquisition" type="application/x-fictionbook+xml"/>
+  </entry>
+</feed>
