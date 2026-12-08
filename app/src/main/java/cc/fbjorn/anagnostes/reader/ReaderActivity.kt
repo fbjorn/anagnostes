@@ -244,7 +244,8 @@ class ReaderActivity : FragmentActivity() {
         navigator = nav
 
         // Edges turn pages (also arrow keys); the middle toggles the menu.
-        nav.addInputListener(DirectionalNavigationAdapter(nav, animatedTransition = true))
+        // No animation: Readium's, inside a resource, is slow and stutters on big screens.
+        nav.addInputListener(DirectionalNavigationAdapter(nav, animatedTransition = false))
         nav.addInputListener(object : InputListener {
             override fun onTap(event: TapEvent): Boolean {
                 val width = nav.publicationView.width
