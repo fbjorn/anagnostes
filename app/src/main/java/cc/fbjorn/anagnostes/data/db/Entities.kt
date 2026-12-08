@@ -64,6 +64,8 @@ data class BookEntity(
     /** How far into the book the reader got, 0..1 (Readium total progression). */
     @ColumnInfo(defaultValue = "0") val progression: Float = 0f,
     val lastReadAt: Long? = null,
+    /** When the book was marked as read; null while it isn't. */
+    val finishedAt: Long? = null,
 )
 
 @Entity(tableName = "bookmarks", indices = [Index("bookId")])
@@ -109,4 +111,21 @@ data class InlineHeadingsEntity(
     val fileKey: String,
     /** The headings as a JSON array. */
     val headings: String,
+)
+
+/**
+ * A stretch of reading: from opening the reader (or coming back to it) to leaving it. [duration]
+ * counts only active time, so a screen left on without touching it doesn't add up (see ReadingTimer).
+ * Coming back to the same book shortly after leaving it continues the session instead of starting
+ * one (see ReadingSessionDao.record).
+ */
+@Entity(tableName = "reading_sessions", indices = [Index("bookId"), Index("startedAt")])
+data class ReadingSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val bookId: Long,
+    val startedAt: Long,
+    /** When the reader was last left, wall clock. 0 for sessions saved before it was kept. */
+    @ColumnInfo(defaultValue = "0") val endedAt: Long = 0,
+    /** Milliseconds actually spent reading. */
+    val duration: Long,
 )

@@ -11,6 +11,7 @@ import cc.fbjorn.anagnostes.data.db.BookmarkDao
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookState
 import cc.fbjorn.anagnostes.data.db.InlineHeadingsDao
+import cc.fbjorn.anagnostes.data.db.ReadingSessionDao
 import cc.fbjorn.anagnostes.download.BookStorage
 import cc.fbjorn.anagnostes.download.DownloadWorker
 import cc.fbjorn.anagnostes.opds.OpdsEntry
@@ -32,6 +33,7 @@ class LibraryRepository(
     private val dao: BookDao,
     private val bookmarks: BookmarkDao,
     private val inlineHeadings: InlineHeadingsDao,
+    private val readingSessions: ReadingSessionDao,
     private val workManager: WorkManager,
     private val storage: BookStorage,
 ) {
@@ -57,6 +59,15 @@ class LibraryRepository(
         }
 
     suspend fun get(id: Long): BookEntity? = dao.get(id)
+
+    suspend fun setFinished(id: Long, finished: Boolean) =
+        dao.setFinished(id, if (finished) System.currentTimeMillis() else null)
+
+    /** Milliseconds spent reading the book. */
+    fun readingTime(id: Long): Flow<Long> = readingSessions.observeBookTotal(id)
+
+    /** Forgets the time spent reading the book; it comes off the statistics too. */
+    suspend fun resetReadingTime(id: Long) = readingSessions.deleteForBook(id)
 
     /** Adds the book to the shelf and starts downloading it. Returns the book id. */
     suspend fun download(serverId: Long, entry: OpdsEntry, link: OpdsLink): Long {

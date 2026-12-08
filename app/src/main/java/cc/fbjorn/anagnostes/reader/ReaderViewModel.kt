@@ -8,6 +8,7 @@ import cc.fbjorn.anagnostes.data.db.BookDao
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookmarkDao
 import cc.fbjorn.anagnostes.data.db.BookmarkEntity
+import cc.fbjorn.anagnostes.data.db.ReadingSessionDao
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -97,6 +98,7 @@ class ReaderViewModel(
     private val bookId: Long,
     private val books: BookDao,
     private val bookmarkDao: BookmarkDao,
+    readingSessions: ReadingSessionDao,
     private val inlineHeadings: InlineHeadingsStore,
     private val opener: PublicationOpenerHolder,
     private val settingsStore: ReaderSettingsStore,
@@ -112,6 +114,8 @@ class ReaderViewModel(
     val settings: StateFlow<ReaderSettings> = settingsStore.settings
 
     private val locator = MutableStateFlow<Locator?>(null)
+
+    private val timer = ReadingTimer(bookId, readingSessions)
 
     /** Locator to (re)create the navigator at: the live one if the reader was already open, else the saved one. */
     val restoreLocator: Locator? get() = locator.value ?: session?.initialLocator
@@ -240,6 +244,20 @@ class ReaderViewModel(
 
     fun onLocatorChanged(new: Locator) {
         locator.value = new
+        timer.active()
+    }
+
+    // --- Reading time -------------------------------------------------------------------------
+
+    fun onReaderShown() = timer.start()
+
+    /** A touch or a key press: the user is still reading. */
+    fun onUserActive() = timer.active()
+
+    fun onReaderHidden() {
+        val session = timer.stop() ?: return
+        // Only time spent with the book actually open counts.
+        if (_state.value is ReaderState.Ready) appScope.launch { timer.save(session) }
     }
 
     /** Saves right away, e.g. when the activity goes to the background. */

@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -35,7 +36,8 @@ interface ServerDao {
 
 @Dao
 interface BookDao {
-    @Query("SELECT * FROM books ORDER BY addedAt DESC")
+    /** Most recently opened first; a book never opened counts from when it was added, so new books show at the top. */
+    @Query("SELECT * FROM books ORDER BY MAX(COALESCE(lastReadAt, 0), addedAt) DESC")
     fun observeAll(): Flow<List<BookEntity>>
 
     @Query("SELECT * FROM books WHERE id = :id")
@@ -61,6 +63,9 @@ interface BookDao {
 
     @Query("UPDATE books SET lastReadAt = :at WHERE id = :id")
     suspend fun markOpened(id: Long, at: Long)
+
+    @Query("UPDATE books SET finishedAt = :at WHERE id = :id")
+    suspend fun setFinished(id: Long, at: Long?)
 
     @Query(LAST_BOOK_QUERY)
     suspend fun lastBook(): LastBook?
@@ -125,4 +130,58 @@ interface InlineHeadingsDao {
 
     @Query("DELETE FROM inline_headings WHERE bookId = :bookId")
     suspend fun deleteForBook(bookId: Long)
+}
+
+/** Reading time of one book. */
+data class BookReadingTime(val bookId: Long, val title: String, val authors: String, val coverPath: String?, val coverUrl: String?, val total: Long)
+
+@Dao
+abstract class ReadingSessionDao {
+    /**
+     * Saves a stretch of reading. Coming back to the book within [mergeGap] of leaving it (the
+     * screen went off, a quick look at another app) continues the last session; otherwise a new
+     * one starts, unless it is shorter than [minDuration].
+     */
+    @Transaction
+    open suspend fun record(session: ReadingSessionEntity, mergeGap: Long, minDuration: Long) {
+        val last = latest()
+        if (last != null && last.bookId == session.bookId && session.startedAt - last.endedAt in 0..mergeGap) {
+            extend(last.id, session.duration, session.endedAt)
+        } else if (session.duration >= minDuration) {
+            insert(session)
+        }
+    }
+
+    /**
+     * The session that ended last, whatever the book: only it can be continued. Only the newest
+     * session is ever extended, so the newest id is also the one that ended last.
+     */
+    @Query("SELECT * FROM reading_sessions ORDER BY id DESC LIMIT 1")
+    protected abstract suspend fun latest(): ReadingSessionEntity?
+
+    @Query("UPDATE reading_sessions SET duration = duration + :duration, endedAt = :endedAt WHERE id = :id")
+    protected abstract suspend fun extend(id: Long, duration: Long, endedAt: Long)
+
+    @Insert
+    protected abstract suspend fun insert(session: ReadingSessionEntity)
+
+    @Query("DELETE FROM reading_sessions WHERE bookId = :bookId")
+    abstract suspend fun deleteForBook(bookId: Long)
+
+    /** All sessions started at [from] or later, oldest first. */
+    @Query("SELECT * FROM reading_sessions WHERE startedAt >= :from ORDER BY startedAt")
+    abstract fun observeSince(from: Long): Flow<List<ReadingSessionEntity>>
+
+    @Query("SELECT COALESCE(SUM(duration), 0) FROM reading_sessions")
+    abstract fun observeTotal(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(duration), 0) FROM reading_sessions WHERE bookId = :bookId")
+    abstract fun observeBookTotal(bookId: Long): Flow<Long>
+
+    /** Books by the time spent reading them, most first (books removed from the shelf are left out). */
+    @Query(
+        "SELECT b.id AS bookId, b.title, b.authors, b.coverPath, b.coverUrl, SUM(s.duration) AS total " +
+            "FROM reading_sessions s JOIN books b ON b.id = s.bookId GROUP BY b.id ORDER BY total DESC",
+    )
+    abstract fun observeByBook(): Flow<List<BookReadingTime>>
 }

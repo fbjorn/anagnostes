@@ -68,7 +68,7 @@ class ReaderActivity : FragmentActivity() {
             initializer {
                 val c = (application as AnagnostesApp).container
                 ReaderViewModel(
-                    bookId, c.database.books(), c.database.bookmarks(), InlineHeadingsStore(c.database.inlineHeadings()),
+                    bookId, c.database.books(), c.database.bookmarks(), c.database.readingSessions(), InlineHeadingsStore(c.database.inlineHeadings()),
                     c.publications, c.readerSettings, c.appScope,
                 )
             }
@@ -185,6 +185,21 @@ class ReaderActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.onReaderShown()
+    }
+
+    override fun onPause() {
+        vm.onReaderHidden()
+        super.onPause()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        vm.onUserActive()
     }
 
     override fun onStop() {

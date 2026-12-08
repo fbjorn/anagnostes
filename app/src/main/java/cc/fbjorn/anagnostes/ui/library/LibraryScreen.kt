@@ -5,6 +5,16 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.RemoveDone
+import cc.fbjorn.anagnostes.data.ShelfPrefs
+import cc.fbjorn.anagnostes.ui.stats.readingTimeText
+import kotlinx.coroutines.flow.combine
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
@@ -97,14 +107,31 @@ import kotlin.math.roundToInt
 
 private val EPUB_PICKER_TYPES = arrayOf("application/epub+zip", "application/octet-stream")
 
+/** What the shelf shows: [books] after filtering, [hiddenFinished] read books left out. */
+data class Shelf(val books: List<LibraryBook>, val hiddenFinished: Int)
+
 class LibraryViewModel(
     private val library: LibraryRepository,
     private val importer: BookImporter,
+    private val shelfPrefs: ShelfPrefs,
     private val appScope: CoroutineScope,
 ) : ViewModel() {
-    val books = library.observeBooks()
-        .map<List<LibraryBook>, List<LibraryBook>?> { it }
+    val hideFinished = shelfPrefs.hideFinished
+
+    val shelf = combine(library.observeBooks(), shelfPrefs.hideFinished) { books, hide ->
+        if (!hide) Shelf(books, 0)
+        else books.partition { it.book.finishedAt == null }.let { (shown, read) -> Shelf(shown, read.size) }
+    }
+        .map<Shelf, Shelf?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun setHideFinished(hide: Boolean) = shelfPrefs.setHideFinished(hide)
+
+    fun setFinished(id: Long, finished: Boolean) { viewModelScope.launch { library.setFinished(id, finished) } }
+
+    fun readingTime(id: Long) = library.readingTime(id)
+
+    fun resetReadingTime(id: Long) { viewModelScope.launch { library.resetReadingTime(id) } }
 
     /** Files being imported right now. */
     val importing = importer.inProgress
@@ -130,8 +157,9 @@ class LibraryViewModel(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
-    val vm = appViewModel { LibraryViewModel(it.library, it.importer, it.appScope) }
-    val books by vm.books.collectAsStateWithLifecycle()
+    val vm = appViewModel { LibraryViewModel(it.library, it.importer, it.shelfPrefs, it.appScope) }
+    val shelf by vm.shelf.collectAsStateWithLifecycle()
+    val hideFinished by vm.hideFinished.collectAsStateWithLifecycle()
     val importing by vm.importing.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -147,6 +175,8 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<LibraryBook?>(null) }
+    /** Book whose reading time is about to be reset, with that time (for the confirmation). */
+    var toResetTime by remember { mutableStateOf<Pair<LibraryBook, Long>?>(null) }
     val context = LocalContext.current
 
     Scaffold(
@@ -163,6 +193,10 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                         }
                     },
                     actions = {
+                        IconButton(onClick = { vm.setHideFinished(!hideFinished) }) {
+                            if (hideFinished) Icon(Icons.Outlined.VisibilityOff, stringResource(R.string.shelf_show_finished))
+                            else Icon(Icons.Outlined.Visibility, stringResource(R.string.shelf_hide_finished))
+                        }
                         IconButton(onClick = { picker.launch(EPUB_PICKER_TYPES) }) {
                             Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
                         }
@@ -179,10 +213,17 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
             }
         },
     ) { padding ->
-        val list = books
+        val list = shelf?.books
         Box(Modifier.padding(padding).fillMaxSize()) {
             when {
                 list == null -> Unit
+                list.isEmpty() && shelf?.hiddenFinished != 0 -> MessagePane(
+                    icon = Icons.Outlined.TaskAlt,
+                    title = stringResource(R.string.shelf_all_finished),
+                    message = stringResource(R.string.shelf_all_finished_hint),
+                ) {
+                    OutlinedButton(onClick = { vm.setHideFinished(false) }) { Text(stringResource(R.string.shelf_show_finished)) }
+                }
                 list.isEmpty() -> MessagePane(
                     icon = Icons.AutoMirrored.Outlined.LibraryBooks,
                     title = stringResource(R.string.library_empty),
@@ -221,7 +262,15 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                             if (selected == null) {
                                 MessagePane(icon = Icons.AutoMirrored.Outlined.MenuBook, title = stringResource(R.string.select_book))
                             } else {
-                                BookDetails(selected, onDelete = { toDelete = selected }, onRetry = { vm.retry(selected.id) })
+                                val readingTime by remember(selected.id) { vm.readingTime(selected.id) }.collectAsStateWithLifecycle(0L)
+                                BookDetails(
+                                    selected,
+                                    readingTime = readingTime,
+                                    onDelete = { toDelete = selected },
+                                    onRetry = { vm.retry(selected.id) },
+                                    onSetFinished = { vm.setFinished(selected.id, it) },
+                                    onResetReadingTime = { toResetTime = selected to readingTime },
+                                )
                             }
                         }
                     },
@@ -245,6 +294,21 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+
+    toResetTime?.let { (item, time) ->
+        AlertDialog(
+            onDismissRequest = { toResetTime = null },
+            title = { Text(stringResource(R.string.book_reset_reading_time_title)) },
+            text = { Text(stringResource(R.string.book_reset_reading_time_message, readingTimeText(time), item.book.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.resetReadingTime(item.id)
+                    toResetTime = null
+                }) { Text(stringResource(R.string.book_reset_reading_time)) }
+            },
+            dismissButton = { TextButton(onClick = { toResetTime = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 @Composable
@@ -259,6 +323,19 @@ private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit,
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
             BookCover(book.coverPath ?: book.coverUrl, book.title, Modifier.fillMaxSize())
+            if (book.finishedAt != null) {
+                Icon(
+                    Icons.Outlined.CheckCircle,
+                    stringResource(R.string.book_finished),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                        .padding(2.dp)
+                        .size(18.dp),
+                )
+            }
             when (book.state) {
                 BookState.DOWNLOADING -> Box(
                     Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
@@ -307,7 +384,9 @@ private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (book.state == BookState.READY && book.lastReadAt != null) {
+        if (book.finishedAt != null) {
+            Text(stringResource(R.string.book_finished), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        } else if (book.state == BookState.READY && book.lastReadAt != null) {
             Text(
                 readingProgressLabel(book.progression),
                 style = MaterialTheme.typography.labelSmall,
@@ -324,7 +403,14 @@ private fun readingProgressLabel(progression: Float): String {
 }
 
 @Composable
-private fun BookDetails(item: LibraryBook, onDelete: () -> Unit, onRetry: () -> Unit) {
+private fun BookDetails(
+    item: LibraryBook,
+    readingTime: Long,
+    onDelete: () -> Unit,
+    onRetry: () -> Unit,
+    onSetFinished: (Boolean) -> Unit,
+    onResetReadingTime: () -> Unit,
+) {
     val book = item.book
     val context = LocalContext.current
     Column(
@@ -384,13 +470,24 @@ private fun BookDetails(item: LibraryBook, onDelete: () -> Unit, onRetry: () -> 
                 }
             }
             BookState.READY -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (book.lastReadAt != null) {
-                    LinearProgressIndicator(progress = { book.progression }, modifier = Modifier.fillMaxWidth())
-                    Text(
-                        readingProgressLabel(book.progression),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                val finishedAt = book.finishedAt
+                if (book.lastReadAt != null || finishedAt != null) {
+                    if (finishedAt == null) LinearProgressIndicator(progress = { book.progression }, modifier = Modifier.fillMaxWidth())
+                    val status = if (finishedAt != null) {
+                        stringResource(R.string.book_finished_on, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(finishedAt)))
+                    } else readingProgressLabel(book.progression)
+                    Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (readingTime > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.book_reading_time, readingTimeText(readingTime)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = onResetReadingTime) { Text(stringResource(R.string.book_reset_reading_time)) }
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (book.isReadable) {
@@ -409,6 +506,12 @@ private fun BookDetails(item: LibraryBook, onDelete: () -> Unit, onRetry: () -> 
                         Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with))
                     }
                     IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
+                }
+                val finished = book.finishedAt != null
+                OutlinedButton(onClick = { onSetFinished(!finished) }) {
+                    Icon(if (finished) Icons.Outlined.RemoveDone else Icons.Outlined.TaskAlt, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(if (finished) R.string.book_mark_unfinished else R.string.book_mark_finished))
                 }
             }
         }

@@ -4,6 +4,7 @@
     <!-- Navigation -->
     <string name="tab_library">My shelf</string>
     <string name="tab_catalogs">Catalogs</string>
+    <string name="tab_stats">Reading time</string>
 
     <!-- Common -->
     <string name="back">Back</string>
@@ -199,4 +200,34 @@
     <string name="catalog_bookmarks">Bookmarked pages</string>
     <string name="catalog_bookmarks_count">Bookmarked pages · %1$d</string>
     <string name="catalog_bookmarks_current">You are here</string>
+
+    <!-- Shelf: read books -->
+    <string name="shelf_hide_finished">Hide read books</string>
+    <string name="shelf_show_finished">Show read books</string>
+    <string name="shelf_all_finished">Every book here is read</string>
+    <string name="shelf_all_finished_hint">Read books are hidden from the shelf.</string>
+    <string name="book_finished">Read</string>
+    <string name="book_finished_on">Read · %1$s</string>
+    <string name="book_mark_finished">Mark as read</string>
+    <string name="book_mark_unfinished">Mark as unread</string>
+    <string name="book_reading_time">Reading time: %1$s</string>
+    <string name="book_reset_reading_time">Reset</string>
+    <string name="book_reset_reading_time_title">Reset reading time?</string>
+    <string name="book_reset_reading_time_message">The %1$s spent reading “%2$s” will be removed from the statistics. This can’t be undone.</string>
+
+    <!-- Reading statistics -->
+    <string name="stats_title">Reading time</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_week">This week</string>
+    <string name="stats_month">This month</string>
+    <string name="stats_year">This year</string>
+    <string name="stats_all_time">All time</string>
+    <string name="stats_books">By book</string>
+    <string name="stats_empty">No reading time yet</string>
+    <string name="stats_empty_hint">Time spent in the reader shows up here.</string>
+    <string name="duration_none">0 min</string>
+    <string name="duration_under_minute">&lt; 1 min</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="duration_hours_even">%1$d h</string>
 </resources>

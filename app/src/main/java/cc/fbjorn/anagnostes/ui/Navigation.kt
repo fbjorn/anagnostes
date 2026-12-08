@@ -3,7 +3,19 @@ package cc.fbjorn.anagnostes.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -14,6 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -30,9 +44,12 @@ import cc.fbjorn.anagnostes.ui.catalogs.FeedScreen
 import cc.fbjorn.anagnostes.ui.catalogs.ServerEditScreen
 import cc.fbjorn.anagnostes.ui.catalogs.ServersScreen
 import cc.fbjorn.anagnostes.ui.library.LibraryScreen
+import cc.fbjorn.anagnostes.ui.stats.StatsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable object LibraryRoute
+
+@Serializable object StatsRoute
 
 @Serializable object CatalogsGraph
 
@@ -59,7 +76,34 @@ inline fun <reified VM : ViewModel> appViewModel(key: String? = null, crossinlin
     return viewModel(key = key) { create(container) }
 }
 
-private enum class TopLevel { LIBRARY, CATALOGS }
+private enum class TopLevel { LIBRARY, CATALOGS, STATS }
+
+private val NavDestination?.topLevel: TopLevel
+    get() = when {
+        this?.hierarchy?.any { it.hasRoute(CatalogsGraph::class) } == true -> TopLevel.CATALOGS
+        this?.hasRoute(StatsRoute::class) == true -> TopLevel.STATS
+        else -> TopLevel.LIBRARY
+    }
+
+// Transitions. Switching tabs is a quick cross-fade; going deeper inside a tab slides the new page
+// in from the side and back out the same way (a back swipe drags it along). Replaces Navigation's
+// defaults: a slow 700 ms fade, and a back swipe that shrinks the page away.
+
+private const val SLIDE_MS = 250
+private const val FADE_MS = 150
+
+private val AnimatedContentTransitionScope<NavBackStackEntry>.switchesTab: Boolean
+    get() = initialState.destination.topLevel != targetState.destination.topLevel
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(forward: Boolean): EnterTransition =
+    if (switchesTab) fadeIn(tween(FADE_MS, easing = LinearOutSlowInEasing))
+    else slideInHorizontally(tween(SLIDE_MS, easing = FastOutSlowInEasing)) { w -> if (forward) w / 4 else -w / 4 } +
+        fadeIn(tween(SLIDE_MS, easing = LinearOutSlowInEasing))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(forward: Boolean): ExitTransition =
+    if (switchesTab) fadeOut(tween(FADE_MS / 2))
+    else slideOutHorizontally(tween(SLIDE_MS, easing = FastOutSlowInEasing)) { w -> if (forward) -w / 4 else w / 4 } +
+        fadeOut(tween(SLIDE_MS / 2))
 
 /**
  * Root of the UI. [NavigationSuiteScaffold] shows a bottom bar on phones and a navigation
@@ -70,10 +114,7 @@ fun AnagnostesRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val current = when {
-        destination?.hierarchy?.any { it.hasRoute(CatalogsGraph::class) } == true -> TopLevel.CATALOGS
-        else -> TopLevel.LIBRARY
-    }
+    val current = destination.topLevel
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
@@ -99,12 +140,34 @@ fun AnagnostesRoot() {
                 },
                 label = { Text(stringResource(R.string.tab_catalogs)) },
             )
+            item(
+                selected = current == TopLevel.STATS,
+                onClick = { navController.navigateTopLevel(StatsRoute) },
+                icon = {
+                    Icon(
+                        if (current == TopLevel.STATS) Icons.Filled.Schedule else Icons.Outlined.Schedule,
+                        contentDescription = null,
+                    )
+                },
+                label = { Text(stringResource(R.string.tab_stats)) },
+            )
         },
     ) {
-        NavHost(navController = navController, startDestination = LibraryRoute) {
+        NavHost(
+            navController = navController,
+            startDestination = LibraryRoute,
+            enterTransition = { enter(forward = true) },
+            exitTransition = { exit(forward = true) },
+            popEnterTransition = { enter(forward = false) },
+            popExitTransition = { exit(forward = false) },
+            // A back swipe has transitions of its own (by default the page shrinks away); use the same as back.
+            predictivePopEnterTransition = { enter(forward = false) },
+            predictivePopExitTransition = { exit(forward = false) },
+        ) {
             composable<LibraryRoute> {
                 LibraryScreen(onBrowseCatalogs = { navController.navigateTopLevel(CatalogsGraph) })
             }
+            composable<StatsRoute> { StatsScreen() }
             navigation<CatalogsGraph>(startDestination = ServersRoute) {
                 composable<ServersRoute> {
                     ServersScreen(
