@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -307,39 +308,21 @@ private fun MenuBottomBar(
                 Column(Modifier.weight(1f)) {
                     // Page counters a step quieter than the titles, still readable (~4.5:1 on the bar).
                     val pagesLeftColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                    Text(
-                        shownChapter?.entry?.title ?: stringResource(R.string.reader_contents),
+                    val counted = shownChapter != null && pageCount > 0
+                    // "Chapter · X pages left", then "Sub-chapter · Y pages left" on its own line.
+                    TitleWithPagesLeft(
+                        title = shownChapter?.entry?.title ?: stringResource(R.string.reader_contents),
+                        pagesLeft = if (counted) shownChapter!!.pagesLeft else null,
                         style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        pagesLeftColor = pagesLeftColor,
                     )
-                    // Sub-chapter on its own line: its title and the pages left in it.
                     val section = shownChapter?.section
-                    if (section != null && pageCount > 0) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                section.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            val left = shownChapter.sectionPagesLeft
-                            Text(
-                                " · " + pluralStringResource(R.plurals.reader_pages_left_section, left, left),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = pagesLeftColor,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    if (shownChapter != null && pageCount > 0) {
-                        val left = shownChapter.pagesLeft
-                        Text(
-                            if (shownChapter.isLastChapter) pluralStringResource(R.plurals.reader_pages_left_book, left, left)
-                            else pluralStringResource(R.plurals.reader_pages_left_chapter, left, left),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = pagesLeftColor,
+                    if (section != null && counted) {
+                        TitleWithPagesLeft(
+                            title = section.title,
+                            pagesLeft = shownChapter!!.sectionPagesLeft,
+                            style = MaterialTheme.typography.bodyMedium,
+                            pagesLeftColor = pagesLeftColor,
                         )
                     }
                 }
@@ -388,6 +371,28 @@ private fun MenuBottomBar(
                 }
                 IconButton(onClick = onSettings) { Icon(Icons.Outlined.FormatSize, stringResource(R.string.reader_settings)) }
             }
+        }
+    }
+}
+
+/** A title cut short when too long, followed by the pages left in it, which always stay visible. */
+@Composable
+private fun TitleWithPagesLeft(title: String, pagesLeft: Int?, style: TextStyle, pagesLeftColor: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title,
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (pagesLeft != null) {
+            Text(
+                " · " + pluralStringResource(R.plurals.reader_pages_left, pagesLeft, pagesLeft),
+                style = MaterialTheme.typography.bodySmall,
+                color = pagesLeftColor,
+                maxLines = 1,
+            )
         }
     }
 }

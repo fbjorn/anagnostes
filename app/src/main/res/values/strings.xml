@@ -120,17 +120,9 @@
     <string name="reader_percent">%1$d%%</string>
     <string name="reader_progress_percent">%1$d%% read</string>
     <string name="reader_finished">Finished</string>
-    <plurals name="reader_pages_left_chapter">
-        <item quantity="one">%1$d page left in chapter</item>
-        <item quantity="other">%1$d pages left in chapter</item>
-    </plurals>
-    <plurals name="reader_pages_left_section">
-        <item quantity="one">%1$d page left in section</item>
-        <item quantity="other">%1$d pages left in section</item>
-    </plurals>
-    <plurals name="reader_pages_left_book">
-        <item quantity="one">%1$d page left in book</item>
-        <item quantity="other">%1$d pages left in book</item>
+    <plurals name="reader_pages_left">
+        <item quantity="one">%1$d page left</item>
+        <item quantity="other">%1$d pages left</item>
     </plurals>
     <string name="reader_contents">Contents</string>
     <string name="reader_no_contents">This book has no table of contents</string>
