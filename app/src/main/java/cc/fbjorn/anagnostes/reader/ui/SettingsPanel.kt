@@ -167,6 +167,12 @@ fun SettingsPanel(vm: ReaderViewModel, onDismiss: () -> Unit) {
                             }
                         }
                     }
+                    SwitchSetting(
+                        label = stringResource(R.string.reader_paper_texture),
+                        description = stringResource(R.string.reader_paper_texture_hint),
+                        checked = settings.paperTexture,
+                        onChange = { v -> vm.updateSettings { it.copy(paperTexture = v) } },
+                    )
 
                     // Font size
                     val fontSize = prefs.fontSize ?: 1.0

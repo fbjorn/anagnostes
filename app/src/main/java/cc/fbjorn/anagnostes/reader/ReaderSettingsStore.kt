@@ -22,6 +22,8 @@ data class ReaderSettings(
     val brightnessSwipe: Boolean = true,
     /** Screen brightness while reading, 0..1, or [BrightnessSwipeLayout.SYSTEM] to leave it to the system. */
     val brightness: Float = BrightnessSwipeLayout.SYSTEM,
+    /** A faint paper-like grain over the page, whatever the colours ([PaperTextureView]). */
+    val paperTexture: Boolean = false,
 ) {
     val colors: ReaderColors get() = ReaderColors.of(epub)
 }
@@ -67,6 +69,7 @@ class ReaderSettingsStore(context: Context) {
             putBoolean(KEY_KEEP_SCREEN_ON, new.keepScreenOn)
             putBoolean(KEY_BRIGHTNESS_SWIPE, new.brightnessSwipe)
             putFloat(KEY_BRIGHTNESS, new.brightness)
+            putBoolean(KEY_PAPER_TEXTURE, new.paperTexture)
         }
     }
 
@@ -81,6 +84,7 @@ class ReaderSettingsStore(context: Context) {
             keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false),
             brightnessSwipe = prefs.getBoolean(KEY_BRIGHTNESS_SWIPE, true),
             brightness = prefs.getFloat(KEY_BRIGHTNESS, BrightnessSwipeLayout.SYSTEM),
+            paperTexture = prefs.getBoolean(KEY_PAPER_TEXTURE, false),
         )
     }
 
@@ -89,5 +93,6 @@ class ReaderSettingsStore(context: Context) {
         const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         const val KEY_BRIGHTNESS_SWIPE = "brightness_swipe"
         const val KEY_BRIGHTNESS = "brightness"
+        const val KEY_PAPER_TEXTURE = "paper_texture"
     }
 }

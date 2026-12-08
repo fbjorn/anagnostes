@@ -175,6 +175,8 @@
     <string name="reader_publisher_styles">Book’s own formatting</string>
     <string name="reader_publisher_styles_hint">Line spacing, alignment and paragraph settings turn this off</string>
     <string name="reader_keep_screen_on">Keep screen on</string>
+    <string name="reader_paper_texture">Paper texture</string>
+    <string name="reader_paper_texture_hint">A faint grain over the page instead of a flat colour</string>
     <string name="reader_brightness_swipe">Brightness by swiping along the edge</string>
     <string name="reader_brightness_swipe_hint">Swipe up or down near the left or right edge; swipe past the lowest level for system brightness</string>
     <string name="reader_brightness_system">System</string>

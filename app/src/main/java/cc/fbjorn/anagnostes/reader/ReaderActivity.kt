@@ -80,6 +80,7 @@ class ReaderActivity : FragmentActivity() {
     /** Holds the hidden navigator that counts screen pages, laid out exactly like [navigatorContainer]. */
     private lateinit var counterContainer: FragmentContainerView
     private lateinit var paginator: ScreenPaginator
+    private lateinit var paperTexture: PaperTextureView
 
     /** Size of the text area and text settings, which the number of screen pages depends on. */
     private val pageLayout = MutableStateFlow<PageLayout?>(null)
@@ -117,6 +118,9 @@ class ReaderActivity : FragmentActivity() {
         paginator = ScreenPaginator(this, counterContainer, ScreenPagesCache(File(cacheDir, "screen_pages")))
         root.addView(counterContainer, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(navigatorContainer, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // Over the text and the page counter strip, under the menus.
+        paperTexture = PaperTextureView(this).apply { visibility = View.GONE }
+        root.addView(paperTexture, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(
             ComposeView(this).apply {
                 setContent { ReaderScreen(vm, onClose = ::finish) }
@@ -155,6 +159,7 @@ class ReaderActivity : FragmentActivity() {
                         navigator?.submitPreferences(settings.epub)
                         updatePageLayout()
                         root.setBackgroundColor(settings.colors.background)
+                        paperTexture.visibility = if (settings.paperTexture) View.VISIBLE else View.GONE
                         if (settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         // Bar icons follow the reading theme, which can change from the settings panel.
