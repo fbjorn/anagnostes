@@ -53,6 +53,7 @@ import cc.fbjorn.anagnostes.ui.components.MessagePane
 @Composable
 fun ContentsPanel(vm: ReaderViewModel, session: ReaderSession, position: ReadingPosition?, onBack: () -> Unit) {
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
+    val bookmarkPages by vm.bookmarkPages.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
@@ -83,7 +84,7 @@ fun ContentsPanel(vm: ReaderViewModel, session: ReaderSession, position: Reading
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (tab) {
                 0 -> TocList(session, position, onOpen = vm::goToEntry)
-                else -> BookmarkList(bookmarks, onOpen = vm::openBookmark, onDelete = vm::deleteBookmark)
+                else -> BookmarkList(bookmarks, bookmarkPages, onOpen = vm::openBookmark, onDelete = vm::deleteBookmark)
             }
         }
     }
@@ -131,6 +132,8 @@ private fun TocList(session: ReaderSession, position: ReadingPosition?, onOpen: 
 @Composable
 private fun BookmarkList(
     bookmarks: List<BookmarkEntity>,
+    /** Page of each bookmark as pages are now, by id. */
+    pages: Map<Long, Int>,
     onOpen: (BookmarkEntity) -> Unit,
     onDelete: (BookmarkEntity) -> Unit,
 ) {
@@ -165,7 +168,7 @@ private fun BookmarkList(
                     }
                     val date = DateUtils.getRelativeTimeSpanString(bookmark.createdAt).toString()
                     Text(
-                        bookmark.position?.let { stringResource(R.string.reader_bookmark_meta, it, date) } ?: date,
+                        (pages[bookmark.id] ?: bookmark.position)?.let { stringResource(R.string.reader_bookmark_meta, it, date) } ?: date,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

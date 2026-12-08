@@ -43,11 +43,13 @@ import java.io.File
 class ReaderSession(
     val book: BookEntity,
     val publication: Publication,
+    /** Readium positions, the pages until screen pages are counted. */
+    val positions: List<Locator>,
     val outline: BookOutline,
     val initialLocator: Locator?,
     val navigatorFactory: EpubNavigatorFactory,
 ) {
-    fun withOutline(outline: BookOutline) = ReaderSession(book, publication, outline, initialLocator, navigatorFactory)
+    fun withOutline(outline: BookOutline) = ReaderSession(book, publication, positions, outline, initialLocator, navigatorFactory)
 }
 
 sealed interface ReaderState {
@@ -126,10 +128,19 @@ class ReaderViewModel(
     val bookmarks: StateFlow<List<BookmarkEntity>> = bookmarkDao.observe(bookId)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Page of each bookmark (by id) as pages are now: they change with the screen and the font. */
+    val bookmarkPages: StateFlow<Map<Long, Int>> = combine(bookmarks, _state) { marks, state ->
+        val outline = (state as? ReaderState.Ready)?.session?.outline ?: return@combine emptyMap()
+        marks.mapNotNull { mark ->
+            val loc = runCatching { Locator.fromJSON(JSONObject(mark.locator)) }.getOrNull() ?: return@mapNotNull null
+            outline.pageOf(loc)?.let { mark.id to it }
+        }.toMap()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
     /** Bookmarks on the page being read. */
-    val pageBookmarks: StateFlow<List<BookmarkEntity>> = combine(bookmarks, position) { marks, pos ->
+    val pageBookmarks: StateFlow<List<BookmarkEntity>> = combine(bookmarks, bookmarkPages, position) { marks, pages, pos ->
         val page = pos?.page ?: return@combine emptyList()
-        marks.filter { it.position == page }
+        marks.filter { (pages[it.id] ?: it.position) == page }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _search = MutableStateFlow(SearchState())
@@ -144,6 +155,11 @@ class ReaderViewModel(
     val footnote: StateFlow<Footnote?> = _footnote.asStateFlow()
 
     private val session: ReaderSession? get() = (_state.value as? ReaderState.Ready)?.session
+
+    /** What the outline is built from: headings found in the text, and screen pages per resource once counted. */
+    private var scan = BookScan()
+    private var screenPages: List<Int>? = null
+    private var outlineJob: Job? = null
 
     init {
         load()
@@ -166,8 +182,10 @@ class ReaderViewModel(
                 return@launch
             }
             val cachedScan = inlineHeadings.cached(book)
+            scan = cachedScan ?: BookScan()
+            val positions = publication.positions()
             val outline = withContext(Dispatchers.Default) {
-                BookOutline(publication.positions(), publication.tableOfContents, publication.readingOrder, cachedScan ?: BookScan())
+                BookOutline(positions, publication.tableOfContents, publication.readingOrder, scan)
             }
             // Makes it the "last book" for the home-screen widget even before the first page turn.
             books.markOpened(bookId, System.currentTimeMillis())
@@ -175,7 +193,7 @@ class ReaderViewModel(
                 runCatching { Locator.fromJSON(JSONObject(json)) }.getOrNull()
             }
             _state.value = ReaderState.Ready(
-                ReaderSession(book, publication, outline, initial, EpubNavigatorFactory(publication)),
+                ReaderSession(book, publication, positions, outline, initial, EpubNavigatorFactory(publication)),
             )
             if (cachedScan == null) findInlineHeadings()
         }
@@ -187,13 +205,35 @@ class ReaderViewModel(
      */
     private suspend fun findInlineHeadings() {
         val s = session ?: return
-        val scan = runCatching { inlineHeadings.scanAndSave(s.book, s.publication) }.getOrNull()
-        if (scan == null || scan.isEmpty) return
-        val outline = withContext(Dispatchers.Default) {
-            BookOutline(s.outline.positions, s.publication.tableOfContents, s.publication.readingOrder, scan)
+        val found = runCatching { inlineHeadings.scanAndSave(s.book, s.publication) }.getOrNull()
+        if (found == null || found.isEmpty) return
+        scan = found
+        rebuildOutline()
+    }
+
+    /**
+     * Screen pages per resource of the reading order, counted for the current screen and text
+     * settings; null to go back to Readium positions (scrolling mode, where there are no screens).
+     */
+    fun onScreenPages(counts: List<Int>?) {
+        if (counts == screenPages) return
+        screenPages = counts
+        rebuildOutline()
+    }
+
+    private fun rebuildOutline() {
+        val s = session ?: return
+        val counts = screenPages
+        val found = scan
+        outlineJob?.cancel()
+        outlineJob = viewModelScope.launch {
+            val outline = withContext(Dispatchers.Default) {
+                val pages = counts?.let { screenPageLocators(s.publication.readingOrder, it) } ?: s.positions
+                BookOutline(pages, s.publication.tableOfContents, s.publication.readingOrder, found, readiumPositions = counts == null)
+            }
+            // The navigator is already up and only made once, so a new session only refreshes the overlay.
+            session?.let { _state.value = ReaderState.Ready(it.withOutline(outline)) }
         }
-        // The navigator is already up and only made once, so a new session only refreshes the overlay.
-        if (session === s) _state.value = ReaderState.Ready(s.withOutline(outline))
     }
 
     // --- Position -----------------------------------------------------------------------------

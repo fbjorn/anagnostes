@@ -21,6 +21,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // Part of the screen-page cache key: a new Readium may lay text out differently.
+        buildConfigField("String", "READIUM_VERSION", "\"${libs.versions.readium.get()}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

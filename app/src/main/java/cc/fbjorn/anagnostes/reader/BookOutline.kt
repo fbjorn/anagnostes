@@ -40,14 +40,16 @@ data class ChapterInfo(
 /**
  * Pages and chapters of a publication.
  *
- * "Pages" are Readium positions: fixed slices of the text (about 1024 characters each) that stay
- * the same whatever the font size or screen, so page numbers, bookmarks and the X/Y counter are stable.
+ * "Pages" are one locator each in [positions]: screens as laid out now ([screenPageLocators]) once
+ * they are counted, until then Readium positions (fixed slices of about 1024 characters).
  */
 class BookOutline(
     val positions: List<Locator>,
     tableOfContents: List<Link>,
     readingOrder: List<Link> = emptyList(),
     scan: BookScan = BookScan(),
+    /** Whether [positions] are Readium positions, which locators from the navigator carry as their position. */
+    private val readiumPositions: Boolean = true,
 ) {
     private val inlineHeadings = scan.headings
 
@@ -156,7 +158,8 @@ class BookOutline(
     /** 1-based page at a 0..1 progression in a resource. */
     private fun pageIn(href: String, progression: Double): Int? = pagesByHref[href]?.let {
         val count = it.last - it.first + 1
-        it.first + (progression * count).toInt().coerceIn(0, count - 1) + 1
+        // A hair over, so a page start computed as k / count in floating point still lands on page k.
+        it.first + (progression * count + 1e-6).toInt().coerceIn(0, count - 1) + 1
     }
 
     private fun inlineEntry(h: InlineHeading, resource: Link, depth: Int): TocEntry {
@@ -195,9 +198,13 @@ class BookOutline(
         return if (index >= 0) index + 1 else null
     }
 
-    /** 1-based page of a locator: its own position when the navigator provides one, else from its progression. */
+    /**
+     * 1-based page of a locator: its own position when pages are Readium positions, else from where
+     * it is in its resource, falling back to its progression in the book.
+     */
     fun pageOf(locator: Locator): Int? {
-        locator.locations.position?.let { return it.coerceIn(1, pageCount.coerceAtLeast(1)) }
+        if (readiumPositions) locator.locations.position?.let { return it.coerceIn(1, pageCount.coerceAtLeast(1)) }
+        else locator.locations.progression?.let { p -> pageIn(locator.href.removeFragment().toString(), p)?.let { return it } }
         val progression = locator.locations.totalProgression ?: return null
         if (positions.isEmpty()) return null
         val index = positions.indexOfLast { (it.locations.totalProgression ?: 0.0) <= progression + 1e-9 }

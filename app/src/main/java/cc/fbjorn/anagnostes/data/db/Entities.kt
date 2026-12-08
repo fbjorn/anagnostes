@@ -72,7 +72,7 @@ data class BookmarkEntity(
     val bookId: Long,
     /** Readium Locator serialized as JSON. */
     val locator: String,
-    /** Readium position (1-based "page") the bookmark points at, used to match the current page. */
+    /** 1-based page the bookmark was made on; pages move with the screen and font, so only a fallback for [locator]. */
     val position: Int?,
     /** Total progression 0..1, used for ordering. */
     val progression: Double,

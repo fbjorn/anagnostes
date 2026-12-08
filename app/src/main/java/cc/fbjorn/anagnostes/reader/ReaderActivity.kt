@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalReadiumApi::class)
+@file:OptIn(ExperimentalReadiumApi::class, FlowPreview::class)
 
 package cc.fbjorn.anagnostes.reader
 
@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -30,7 +32,12 @@ import cc.fbjorn.anagnostes.AnagnostesApp
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.reader.ui.ReaderScreen
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.Decoration
@@ -45,6 +52,7 @@ import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.util.AbsoluteUrl
+import java.io.File
 
 /**
  * EPUB reader: Readium's navigator fragment with a Compose overlay on top.
@@ -69,6 +77,12 @@ class ReaderActivity : FragmentActivity() {
 
     private lateinit var root: BrightnessSwipeLayout
     private lateinit var navigatorContainer: FragmentContainerView
+    /** Holds the hidden navigator that counts screen pages, laid out exactly like [navigatorContainer]. */
+    private lateinit var counterContainer: FragmentContainerView
+    private lateinit var paginator: ScreenPaginator
+
+    /** Size of the text area and text settings, which the number of screen pages depends on. */
+    private val pageLayout = MutableStateFlow<PageLayout?>(null)
     private var navigator: EpubNavigatorFragment? = null
     private var locatorJob: Job? = null
 
@@ -92,6 +106,16 @@ class ReaderActivity : FragmentActivity() {
             onLevelChanged = vm::onBrightnessSwipe
         }
         navigatorContainer = FragmentContainerView(this).apply { id = R.id.reader_navigator }
+        // Under the real navigator and never drawn (alpha 0 rather than invisible, so its WebView
+        // still lays pages out); nothing in it can be touched, focused or read out.
+        counterContainer = FragmentContainerView(this).apply {
+            id = R.id.reader_page_counter
+            alpha = 0f
+            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        paginator = ScreenPaginator(this, counterContainer, ScreenPagesCache(File(cacheDir, "screen_pages")))
+        root.addView(counterContainer, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(navigatorContainer, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(
             ComposeView(this).apply {
@@ -107,10 +131,16 @@ class ReaderActivity : FragmentActivity() {
         val cutoutGap = resources.getDimensionPixelSize(R.dimen.reader_cutout_gap)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            val top = if (cutout.top > 0) cutout.top + cutoutGap else 0
+            // Some screens (e.g. a Fold's inner display with its under-display camera) report no
+            // cutout at all, so also keep clear of where the hidden status bar would be.
+            val statusBar = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+            val topInset = maxOf(cutout.top, statusBar.top)
+            val top = if (topInset > 0) topInset + cutoutGap else 0
             navigatorContainer.setPadding(cutout.left, top, cutout.right, cutout.bottom + strip)
+            counterContainer.setPadding(cutout.left, top, cutout.right, cutout.bottom + strip)
             insets
         }
+        navigatorContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePageLayout() }
         insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         lifecycleScope.launch {
@@ -123,6 +153,7 @@ class ReaderActivity : FragmentActivity() {
                 launch {
                     vm.settings.collect { settings ->
                         navigator?.submitPreferences(settings.epub)
+                        updatePageLayout()
                         root.setBackgroundColor(settings.colors.background)
                         if (settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -138,6 +169,7 @@ class ReaderActivity : FragmentActivity() {
                 launch {
                     vm.panel.collect { panel -> showSystemBars(panel != Panel.NONE) }
                 }
+                launch { countScreenPages() }
                 launch {
                     vm.commands.collect { command ->
                         when (command) {
@@ -168,6 +200,30 @@ class ReaderActivity : FragmentActivity() {
         }
     }
 
+    /** Keeps [pageLayout] in step with the text area and settings; counting waits until they stop changing. */
+    private fun updatePageLayout() {
+        val c = navigatorContainer
+        val width = c.width - c.paddingLeft - c.paddingRight
+        val height = c.height - c.paddingTop - c.paddingBottom
+        if (width <= 0 || height <= 0 || navigator == null) return
+        pageLayout.value = PageLayout(width, height, twoColumns, vm.settings.value.epub)
+    }
+
+    /**
+     * Counts screen pages for every new layout (screen size, font, text size, margins…): from the
+     * cache, or by going through the book in the hidden navigator. A change while counting restarts it.
+     */
+    private suspend fun countScreenPages() {
+        pageLayout.filterNotNull().debounce(PAGE_LAYOUT_DEBOUNCE_MS).distinctUntilChanged().collectLatest { layout ->
+            val session = (vm.state.value as? ReaderState.Ready)?.session ?: return@collectLatest
+            if (layout.scroll) {
+                vm.onScreenPages(null)
+                return@collectLatest
+            }
+            vm.onScreenPages(paginator.count(session, layout, navigatorConfiguration(layout.twoColumns)))
+        }
+    }
+
     /** Two pages side by side, like an open book, on large screens in landscape (e.g. an unfolded foldable). */
     private fun wantsTwoColumns(config: Configuration = resources.configuration): Boolean =
         config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.smallestScreenWidthDp >= 600
@@ -178,12 +234,7 @@ class ReaderActivity : FragmentActivity() {
             initialLocator = vm.restoreLocator,
             initialPreferences = vm.settings.value.epub,
             listener = navigatorListener,
-            // Insets are handled by the container padding above.
-            configuration = EpubNavigatorFragment.Configuration {
-                shouldApplyInsetsPadding = false
-                if (twoColumns) readiumCssRsProperties = TWO_COLUMNS
-                addBundledFonts()
-            },
+            configuration = navigatorConfiguration(twoColumns),
         )
         supportFragmentManager.commitNow {
             setReorderingAllowed(true)
@@ -205,11 +256,20 @@ class ReaderActivity : FragmentActivity() {
             }
         })
 
+        updatePageLayout()
+
         locatorJob = lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 nav.currentLocator.collect { vm.onLocatorChanged(it) }
             }
         }
+    }
+
+    private fun navigatorConfiguration(twoColumns: Boolean) = EpubNavigatorFragment.Configuration {
+        // Insets are handled by the container padding.
+        shouldApplyInsetsPadding = false
+        if (twoColumns) readiumCssRsProperties = TWO_COLUMNS
+        addBundledFonts()
     }
 
     private fun go(command: ReaderCommand.GoTo) {
@@ -262,12 +322,14 @@ class ReaderActivity : FragmentActivity() {
         private const val EXTRA_BOOK_ID = "book_id"
         private const val NAVIGATOR_TAG = "navigator"
         private const val SEARCH_TINT = 0xFFFFD54F.toInt()
+        private const val PAGE_LAYOUT_DEBOUNCE_MS = 500L
 
         /**
          * Readium CSS only splits pages into columns on screens 960dp and wider, which leaves out
          * unfolded foldables; force it. Each column gets the page gutter on both sides, so the gap
          * between the two columns is twice the outer margin, as in a printed book. The margins
-         * setting scales both.
+         * setting scales both. Changing this (or [navigatorConfiguration]) moves pages: bump
+         * LAYOUT_VERSION in ScreenPages.kt.
          */
         private val TWO_COLUMNS = RsProperties(
             colCount = ColCount.TWO,
