@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Rounds the cover's corners (clipToOutline, Android 12+). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="8dp" />
+    <corners android:radius="2dp" />
     <solid android:color="@android:color/transparent" />
 </shape>
