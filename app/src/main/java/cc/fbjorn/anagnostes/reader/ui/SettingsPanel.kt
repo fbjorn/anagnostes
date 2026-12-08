@@ -297,6 +297,12 @@ fun SettingsPanel(vm: ReaderViewModel, onDismiss: () -> Unit) {
                         checked = settings.keepScreenOn,
                         onChange = { v -> vm.updateSettings { it.copy(keepScreenOn = v) } },
                     )
+                    SwitchSetting(
+                        label = stringResource(R.string.reader_brightness_swipe),
+                        description = stringResource(R.string.reader_brightness_swipe_hint),
+                        checked = settings.brightnessSwipe,
+                        onChange = { v -> vm.updateSettings { it.copy(brightnessSwipe = v) } },
+                    )
 
                     TextButton(onClick = vm::resetSettings, modifier = Modifier.align(Alignment.End)) {
                         Text(stringResource(R.string.reader_reset_settings))

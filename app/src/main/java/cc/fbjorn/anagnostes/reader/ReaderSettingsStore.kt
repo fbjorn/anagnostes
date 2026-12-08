@@ -18,6 +18,10 @@ data class ReaderSettings(
     /** Everything Readium renders: fonts, colours, margins, pagination… */
     val epub: EpubPreferences = EpubPreferences(),
     val keepScreenOn: Boolean = false,
+    /** Vertical swipes along the left/right edge change [brightness]. */
+    val brightnessSwipe: Boolean = true,
+    /** Screen brightness while reading, 0..1, or [BrightnessSwipeLayout.SYSTEM] to leave it to the system. */
+    val brightness: Float = BrightnessSwipeLayout.SYSTEM,
 ) {
     val colors: ReaderColors get() = ReaderColors.of(epub)
 }
@@ -61,6 +65,8 @@ class ReaderSettingsStore(context: Context) {
         prefs.edit {
             putString(KEY_EPUB, serializer.serialize(new.epub))
             putBoolean(KEY_KEEP_SCREEN_ON, new.keepScreenOn)
+            putBoolean(KEY_BRIGHTNESS_SWIPE, new.brightnessSwipe)
+            putFloat(KEY_BRIGHTNESS, new.brightness)
         }
     }
 
@@ -70,11 +76,18 @@ class ReaderSettingsStore(context: Context) {
         val epub = prefs.getString(KEY_EPUB, null)
             ?.let { runCatching { serializer.deserialize(it) }.getOrNull() }
             ?: EpubPreferences()
-        return ReaderSettings(epub = epub, keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false))
+        return ReaderSettings(
+            epub = epub,
+            keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false),
+            brightnessSwipe = prefs.getBoolean(KEY_BRIGHTNESS_SWIPE, true),
+            brightness = prefs.getFloat(KEY_BRIGHTNESS, BrightnessSwipeLayout.SYSTEM),
+        )
     }
 
     private companion object {
         const val KEY_EPUB = "epub_preferences"
         const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        const val KEY_BRIGHTNESS_SWIPE = "brightness_swipe"
+        const val KEY_BRIGHTNESS = "brightness"
     }
 }

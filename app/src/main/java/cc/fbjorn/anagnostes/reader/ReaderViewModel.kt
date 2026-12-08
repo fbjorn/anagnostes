@@ -313,6 +313,21 @@ class ReaderViewModel(
 
     fun resetSettings() = settingsStore.reset()
 
+    private val _brightnessDrag = MutableStateFlow<Float?>(null)
+    /** Brightness being set by an edge swipe right now, shown in an indicator; null when not swiping. */
+    val brightnessDrag: StateFlow<Float?> = _brightnessDrag.asStateFlow()
+
+    /** An edge swipe moved to [level], or ended (null): the last level is then kept in the settings. */
+    fun onBrightnessSwipe(level: Float?) {
+        if (level != null) {
+            _brightnessDrag.value = level
+        } else {
+            val last = _brightnessDrag.value ?: return
+            _brightnessDrag.value = null
+            updateSettings { it.copy(brightness = last) }
+        }
+    }
+
     // --- Search -------------------------------------------------------------------------------
 
     fun search(query: String) {

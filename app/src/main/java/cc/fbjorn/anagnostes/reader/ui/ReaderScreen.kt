@@ -26,12 +26,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Search
@@ -45,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -167,8 +171,40 @@ private fun ReadyOverlay(
             SearchPanel(vm, onBack = { vm.back() })
         }
 
+        val brightnessDrag by vm.brightnessDrag.collectAsStateWithLifecycle()
+        BrightnessIndicator(brightnessDrag, Modifier.align(Alignment.Center))
+
         val footnote by vm.footnote.collectAsStateWithLifecycle()
         footnote?.let { FootnoteSheet(it, onDismiss = vm::dismissFootnote, onOpenInBook = vm::openFootnoteInBook) }
+    }
+}
+
+/** Shows the level while swiping along an edge (see BrightnessSwipeLayout), then fades out. */
+@Composable
+private fun BrightnessIndicator(level: Float?, modifier: Modifier) {
+    // Keep the last level on screen while fading out.
+    var shown by remember { mutableFloatStateOf(0f) }
+    if (level != null) shown = level
+    AnimatedVisibility(visible = level != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.85f),
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        ) {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (shown < 0f) Icons.Outlined.BrightnessAuto else Icons.Outlined.LightMode,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (shown < 0f) stringResource(R.string.reader_brightness_system)
+                    else stringResource(R.string.reader_percent, (shown * 100).roundToInt()),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
     }
 }
 

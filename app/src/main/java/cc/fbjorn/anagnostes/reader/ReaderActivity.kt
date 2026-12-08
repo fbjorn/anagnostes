@@ -30,6 +30,8 @@ import cc.fbjorn.anagnostes.AnagnostesApp
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.reader.ui.ReaderScreen
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.HyperlinkNavigator
@@ -48,7 +50,7 @@ import org.readium.r2.shared.util.AbsoluteUrl
  * EPUB reader: Readium's navigator fragment with a Compose overlay on top.
  *
  * The text is shown full screen (system bars hidden); tapping the middle of the page opens the
- * menu, tapping the left/right edges turns pages.
+ * menu, tapping the left/right edges turns pages, swiping up or down along them sets the brightness.
  */
 class ReaderActivity : FragmentActivity() {
 
@@ -65,7 +67,7 @@ class ReaderActivity : FragmentActivity() {
         }
     }
 
-    private lateinit var root: FrameLayout
+    private lateinit var root: BrightnessSwipeLayout
     private lateinit var navigatorContainer: FragmentContainerView
     private var navigator: EpubNavigatorFragment? = null
     private var locatorJob: Job? = null
@@ -82,7 +84,13 @@ class ReaderActivity : FragmentActivity() {
         // Always start from scratch; the reading position is in the view model or the database.
         super.onCreate(null)
 
-        root = FrameLayout(this)
+        root = BrightnessSwipeLayout(this).apply {
+            isGestureEnabled = {
+                vm.settings.value.brightnessSwipe && vm.panel.value == Panel.NONE && vm.footnote.value == null
+            }
+            currentLevel = { vm.settings.value.brightness }
+            onLevelChanged = vm::onBrightnessSwipe
+        }
         navigatorContainer = FragmentContainerView(this).apply { id = R.id.reader_navigator }
         root.addView(navigatorContainer, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(
@@ -121,6 +129,11 @@ class ReaderActivity : FragmentActivity() {
                         // Bar icons follow the reading theme, which can change from the settings panel.
                         if (vm.panel.value != Panel.NONE) showSystemBars(true)
                     }
+                }
+                launch {
+                    combine(vm.settings, vm.brightnessDrag) { settings, drag -> drag ?: settings.brightness }
+                        .distinctUntilChanged()
+                        .collect(::applyBrightness)
                 }
                 launch {
                     vm.panel.collect { panel -> showSystemBars(panel != Panel.NONE) }
@@ -207,6 +220,12 @@ class ReaderActivity : FragmentActivity() {
                 listOf(Decoration(id = "search", locator = command.locator, style = Decoration.Style.Highlight(tint = SEARCH_TINT)))
             } else emptyList()
             nav.applyDecorations(decorations, group = "search")
+        }
+    }
+
+    private fun applyBrightness(level: Float) {
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (level < 0f) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else level
         }
     }
 
