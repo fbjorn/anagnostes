@@ -124,6 +124,10 @@
         <item quantity="one">%1$d page left in chapter</item>
         <item quantity="other">%1$d pages left in chapter</item>
     </plurals>
+    <plurals name="reader_pages_left_section">
+        <item quantity="one">%1$d page left in section</item>
+        <item quantity="other">%1$d pages left in section</item>
+    </plurals>
     <plurals name="reader_pages_left_book">
         <item quantity="one">%1$d page left in book</item>
         <item quantity="other">%1$d pages left in book</item>

@@ -7,13 +7,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.jsoup.nodes.DataNode
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.jsoup.select.NodeVisitor
+import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Publication
 import kotlin.coroutines.coroutineContext
 
@@ -41,10 +41,28 @@ data class InlineHeading(
     val after: String = "",
 )
 
+/** Where an element the book's own TOC links to (`ch01.xhtml#s2`) starts in its resource. */
+@Serializable
+data class TocAnchor(
+    val href: String,
+    val id: String,
+    /** 0..1 by bytes, like [InlineHeading.progression]. */
+    val progression: Double,
+)
+
+/** Everything read from the book's text for the outline, cached together. */
+@Serializable
+data class BookScan(
+    val headings: List<InlineHeading> = emptyList(),
+    val anchors: List<TocAnchor> = emptyList(),
+) {
+    val isEmpty: Boolean get() = headings.isEmpty() && anchors.isEmpty()
+}
+
 object InlineHeadings {
 
     /** Bump when the scanner finds different things, so cached results get redone. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     private const val MAX_TITLE_LENGTH = 100
     private const val CONTEXT_LENGTH = 40
@@ -58,15 +76,31 @@ object InlineHeadings {
     private val WHITESPACE = Regex("\\s+")
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val listSerializer = ListSerializer(InlineHeading.serializer())
 
-    fun encode(headings: List<InlineHeading>): String = json.encodeToString(listSerializer, headings)
+    fun encode(scan: BookScan): String = json.encodeToString(BookScan.serializer(), scan)
 
-    fun decode(text: String): List<InlineHeading>? =
-        runCatching { json.decodeFromString(listSerializer, text) }.getOrNull()
+    fun decode(text: String): BookScan? =
+        runCatching { json.decodeFromString(BookScan.serializer(), text) }.getOrNull()
 
-    /** Headings of every HTML resource of the reading order, in reading order. */
-    suspend fun scan(publication: Publication): List<InlineHeading> = buildList {
+    /**
+     * Headings of every HTML resource of the reading order, in reading order, and where the
+     * elements the TOC links to by fragment are.
+     */
+    suspend fun scan(publication: Publication): BookScan {
+        val tocIds = HashMap<String, MutableSet<String>>()
+        fun collect(links: List<Link>) {
+            for (link in links) {
+                val url = link.url()
+                url.fragment?.takeIf { it.isNotBlank() }?.let { id ->
+                    tocIds.getOrPut(url.removeFragment().toString()) { HashSet() } += id
+                }
+                collect(link.children)
+            }
+        }
+        collect(publication.tableOfContents)
+
+        val headings = ArrayList<InlineHeading>()
+        val anchors = ArrayList<TocAnchor>()
         for (link in publication.readingOrder) {
             coroutineContext.ensureActive()
             if (link.mediaType?.isHtml != true) continue
@@ -77,12 +111,18 @@ object InlineHeadings {
             } finally {
                 resource.close()
             } ?: continue
-            runCatching { addAll(scanResource(url.toString(), bytes)) }
+            val href = url.toString()
+            runCatching {
+                val result = scanResource(href, bytes, tocIds[url.removeFragment().toString()].orEmpty())
+                headings += result.headings
+                anchors += result.anchors
+            }
         }
+        return BookScan(headings, anchors)
     }
 
-    /** Headings of one XHTML resource, in document order. */
-    fun scanResource(href: String, bytes: ByteArray): List<InlineHeading> {
+    /** Headings of one XHTML resource, in document order, and where the elements with [anchorIds] are. */
+    fun scanResource(href: String, bytes: ByteArray, anchorIds: Set<String> = emptySet()): BookScan {
         // Offsets are taken in the normalized markup, a few bytes longer than the file at most.
         val html = Xhtml.normalize(Xhtml.decode(bytes))
         val doc = Xhtml.parseNormalized(html, trackPosition = true)
@@ -109,19 +149,24 @@ object InlineHeadings {
                 if (node is Element) open.remove(node)?.textEnd = text.length
             }
         })
-        if (found.isEmpty()) return emptyList()
-
         val totalBytes = Utf8Counter(html).bytesBefore(html.length).coerceAtLeast(1)
         val byteCounter = Utf8Counter(html)
-        return found.mapNotNull { f ->
+        fun progressionOf(element: Element): Double {
+            val byteStart = byteCounter.bytesBefore(element.sourceRange().startPos().coerceAtLeast(0))
+            return (byteStart.toDouble() / totalBytes).coerceIn(0.0, 1.0)
+        }
+
+        val anchors = anchorIds.mapNotNull { id ->
+            val element = doc.getElementById(id) ?: doc.getElementsByAttributeValue("name", id).firstOrNull()
+            element?.let { TocAnchor(href, id, progressionOf(it)) }
+        }
+        val headings = found.mapNotNull { f ->
             val title = f.element.text().replace(WHITESPACE, " ").trim()
             if (title.length > MAX_TITLE_LENGTH || !HAS_WORD.containsMatchIn(title)) return@mapNotNull null
-            val sourceStart = f.element.sourceRange().startPos().coerceAtLeast(0)
-            val byteStart = byteCounter.bytesBefore(sourceStart)
             InlineHeading(
                 href = href,
                 title = title,
-                progression = (byteStart.toDouble() / totalBytes).coerceIn(0.0, 1.0),
+                progression = progressionOf(f.element),
                 id = f.element.id().ifBlank { null },
                 atStart = text.substring(0, f.textStart).isBlank(),
                 before = text.substring((f.textStart - CONTEXT_LENGTH).coerceAtLeast(0), f.textStart),
@@ -129,6 +174,7 @@ object InlineHeadings {
                 after = text.substring(f.textEnd, (f.textEnd + CONTEXT_LENGTH).coerceAtMost(text.length)),
             )
         }
+        return BookScan(headings, anchors)
     }
 
     private fun isHeading(element: Element): Boolean {
@@ -171,24 +217,24 @@ object InlineHeadings {
 /** Keeps [InlineHeadings] results per book so the book is read only once. */
 class InlineHeadingsStore(private val dao: InlineHeadingsDao) {
 
-    /** Cached headings of the book's current file, or null when it hasn't been scanned yet. */
-    suspend fun cached(book: BookEntity): List<InlineHeading>? {
+    /** Cached scan of the book's current file, or null when it hasn't been scanned yet. */
+    suspend fun cached(book: BookEntity): BookScan? {
         val row = dao.get(book.id) ?: return null
         if (row.scanVersion != InlineHeadings.VERSION || row.fileKey != fileKey(book)) return null
         return withContext(Dispatchers.Default) { InlineHeadings.decode(row.headings) }
     }
 
-    suspend fun scanAndSave(book: BookEntity, publication: Publication): List<InlineHeading> {
-        val headings = withContext(Dispatchers.IO) { InlineHeadings.scan(publication) }
+    suspend fun scanAndSave(book: BookEntity, publication: Publication): BookScan {
+        val scan = withContext(Dispatchers.IO) { InlineHeadings.scan(publication) }
         dao.upsert(
             InlineHeadingsEntity(
                 bookId = book.id,
                 scanVersion = InlineHeadings.VERSION,
                 fileKey = fileKey(book),
-                headings = InlineHeadings.encode(headings),
+                headings = InlineHeadings.encode(scan),
             ),
         )
-        return headings
+        return scan
     }
 
     private fun fileKey(book: BookEntity): String = book.contentHash ?: "size:${book.fileSize}:${book.filePath}"

@@ -8,11 +8,14 @@ import org.junit.Test
 
 class InlineHeadingsTest {
 
-    private fun scan(body: String) = InlineHeadings.scanResource(
+    private fun scan(body: String) = scanAll(body).headings
+
+    private fun scanAll(body: String, anchorIds: Set<String> = emptySet()) = InlineHeadings.scanResource(
         "OEBPS/ch1.xhtml",
         """<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title/><link rel="stylesheet" href="style.css" type="text/css"/></head>
 <body>$body</body></html>""".toByteArray(),
+        anchorIds,
     )
 
     @Test
@@ -55,8 +58,20 @@ class InlineHeadingsTest {
     }
 
     @Test
+    fun `finds where the toc's anchors are`() {
+        val found = scanAll(
+            "<h2 id=\"c1\">Глава</h2><p>${"текст ".repeat(100)}</p><h3 id=\"s2\">Раздел</h3><p>${"x".repeat(100)}</p>",
+            anchorIds = setOf("c1", "s2", "missing"),
+        )
+        assertEquals(listOf("c1", "s2"), found.anchors.map { it.id })
+        assertTrue(found.anchors[0].progression < found.anchors[1].progression)
+        assertTrue(found.anchors[1].progression > 0.5)
+    }
+
+    @Test
     fun `round-trips through json`() {
-        val found = scan("<p>a</p><p class=\"subtitle\" id=\"x\">1</p>")
+        val found = scanAll("<p>a</p><p class=\"subtitle\" id=\"x\">1</p>", anchorIds = setOf("x"))
+        assertEquals(1, found.anchors.size)
         assertEquals(found, InlineHeadings.decode(InlineHeadings.encode(found)))
     }
 }

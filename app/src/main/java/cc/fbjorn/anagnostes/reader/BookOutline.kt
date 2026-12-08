@@ -19,14 +19,23 @@ data class TocEntry(
 
 /** Where the reader is relative to the chapters. */
 data class ChapterInfo(
-    /** Chapter from the book's own TOC. */
+    /** The chapter: the parent of [section] when the page is in a sub-chapter, else the entry the page is in. */
     val entry: TocEntry?,
-    /** The deepest entry the page is in, counting headings found in the text: what the contents list marks. */
+    /** The sub-chapter the page is in (an entry nested in another one), if any. */
     val section: TocEntry?,
-    /** Pages until the next chapter starts, or until the end of the book in the last chapter. */
+    /** Pages until the chapter ends (next entry at its level or above), or until the end of the book. */
     val pagesLeft: Int,
     val isLastChapter: Boolean,
-)
+    /** Pages until [section] ends; 0 without a section. */
+    val sectionPagesLeft: Int = 0,
+) {
+    /** "Chapter › Sub-chapter", or just the chapter. */
+    val label: String? get() = when {
+        entry == null -> null
+        section == null -> entry.title
+        else -> "${entry.title} › ${section.title}"
+    }
+}
 
 /**
  * Pages and chapters of a publication.
@@ -38,8 +47,12 @@ class BookOutline(
     val positions: List<Locator>,
     tableOfContents: List<Link>,
     readingOrder: List<Link> = emptyList(),
-    inlineHeadings: List<InlineHeading> = emptyList(),
+    scan: BookScan = BookScan(),
 ) {
+    private val inlineHeadings = scan.headings
+
+    /** Where elements the TOC links to by fragment are, by "href#id". */
+    private val anchors: Map<String, TocAnchor> = scan.anchors.associateBy { "${it.href}#${it.id}" }
     val pageCount: Int get() = positions.size
 
     /** First page of each resource, by href. Big books have thousands of pages and hundreds of TOC entries. */
@@ -48,7 +61,7 @@ class BookOutline(
         positions.forEachIndexed { i, locator -> putIfAbsent(locator.href.removeFragment().toString(), i + 1) }
     }
 
-    /** Pages of each resource: index of its first position and how many it has, by href. */
+    /** Pages of each resource: index of its first position and how many it has, by href. Declared before [toc]. */
     private val pagesByHref: Map<String, IntRange> = HashMap<String, IntRange>().apply {
         var start = 0
         while (start < positions.size) {
@@ -88,7 +101,6 @@ class BookOutline(
 
     /** Entries with a known start, sorted by position (stable, so TOC order breaks ties). */
     private val located: List<TocEntry> = toc.filter { it.position != null }.sortedBy { it.position }
-    private val locatedChapters: List<TocEntry> = located.filterNot { it.isInline }
 
     /**
      * Inline headings to list under entries of the book's TOC, by index of the entry in [own].
@@ -141,12 +153,14 @@ class BookOutline(
         return result
     }
 
+    /** 1-based page at a 0..1 progression in a resource. */
+    private fun pageIn(href: String, progression: Double): Int? = pagesByHref[href]?.let {
+        val count = it.last - it.first + 1
+        it.first + (progression * count).toInt().coerceIn(0, count - 1) + 1
+    }
+
     private fun inlineEntry(h: InlineHeading, resource: Link, depth: Int): TocEntry {
-        val pages = pagesByHref[resource.url().removeFragment().toString()]
-        val position = pages?.let {
-            val count = it.last - it.first + 1
-            it.first + (h.progression * count).toInt().coerceIn(0, count - 1) + 1
-        }
+        val position = pageIn(resource.url().removeFragment().toString(), h.progression)
         val locator = Locator(
             href = resource.url(),
             mediaType = resource.mediaType ?: MediaType.XHTML,
@@ -167,6 +181,13 @@ class BookOutline(
     }
 
     private fun startPosition(link: Link): Int? {
+        // Sub-chapters in the same file as their chapter: the page of the element linked to.
+        val fragment = link.url().fragment
+        if (!fragment.isNullOrBlank()) {
+            anchors["${link.url().removeFragment()}#$fragment"]?.let { anchor ->
+                pageIn(anchor.href, anchor.progression)?.let { return it }
+            }
+        }
         val url = link.url().removeFragment()
         firstPageByHref[url.toString()]?.let { return it }
         // Hrefs written differently (escaping, ./ prefixes…): fall back to a normalized comparison.
@@ -186,14 +207,30 @@ class BookOutline(
     fun locatorForPage(page: Int): Locator? = positions.getOrNull(page - 1)
 
     fun chapterAt(page: Int): ChapterInfo {
-        val next = locatedChapters.firstOrNull { it.position!! > page }?.position
+        val deepest = entryAt(located, page)
+        val parent = deepest?.let(::parentOf)
+        val chapter = parent ?: deepest
+        val section = if (parent != null) deepest else null
+        // Before the first entry, the "chapter" runs until the first one.
+        val chapterEnd = if (chapter != null) endOf(chapter, page) else located.firstOrNull { it.position!! > page }?.position
         return ChapterInfo(
-            entry = entryAt(locatedChapters, page),
-            section = entryAt(located, page),
-            pagesLeft = (next ?: (pageCount + 1)) - page,
-            isLastChapter = next == null,
+            entry = chapter,
+            section = section,
+            pagesLeft = (chapterEnd ?: (pageCount + 1)) - page,
+            isLastChapter = chapterEnd == null,
+            sectionPagesLeft = section?.let { (endOf(it, page) ?: (pageCount + 1)) - page } ?: 0,
         )
     }
+
+    /** The entry [entry] is nested in, if any. */
+    private fun parentOf(entry: TocEntry): TocEntry? {
+        for (i in entry.index - 1 downTo 0) if (toc[i].depth < entry.depth) return toc[i]
+        return null
+    }
+
+    /** First page after [page] where something at [entry]'s level or above starts: where it ends. Null at the end of the book. */
+    private fun endOf(entry: TocEntry, page: Int): Int? =
+        located.firstOrNull { it.position!! > page && it.depth <= entry.depth }?.position
 
     /**
      * The last entry starting on or before the page. When several entries start on the same page,

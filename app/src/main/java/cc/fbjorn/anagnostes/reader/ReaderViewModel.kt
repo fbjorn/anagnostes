@@ -165,9 +165,9 @@ class ReaderViewModel(
                 _state.value = ReaderState.Failed(it.message)
                 return@launch
             }
-            val cachedHeadings = inlineHeadings.cached(book)
+            val cachedScan = inlineHeadings.cached(book)
             val outline = withContext(Dispatchers.Default) {
-                BookOutline(publication.positions(), publication.tableOfContents, publication.readingOrder, cachedHeadings.orEmpty())
+                BookOutline(publication.positions(), publication.tableOfContents, publication.readingOrder, cachedScan ?: BookScan())
             }
             // Makes it the "last book" for the home-screen widget even before the first page turn.
             books.markOpened(bookId, System.currentTimeMillis())
@@ -177,17 +177,20 @@ class ReaderViewModel(
             _state.value = ReaderState.Ready(
                 ReaderSession(book, publication, outline, initial, EpubNavigatorFactory(publication)),
             )
-            if (cachedHeadings == null) findInlineHeadings()
+            if (cachedScan == null) findInlineHeadings()
         }
     }
 
-    /** First opening of the book: looks for headings inside chapters, then adds them to the contents. */
+    /**
+     * First opening of the book: looks for headings inside chapters and where the TOC's sub-chapters
+     * start, then adds them to the contents.
+     */
     private suspend fun findInlineHeadings() {
         val s = session ?: return
-        val headings = runCatching { inlineHeadings.scanAndSave(s.book, s.publication) }.getOrNull()
-        if (headings.isNullOrEmpty()) return
+        val scan = runCatching { inlineHeadings.scanAndSave(s.book, s.publication) }.getOrNull()
+        if (scan == null || scan.isEmpty) return
         val outline = withContext(Dispatchers.Default) {
-            BookOutline(s.outline.positions, s.publication.tableOfContents, s.publication.readingOrder, headings)
+            BookOutline(s.outline.positions, s.publication.tableOfContents, s.publication.readingOrder, scan)
         }
         // The navigator is already up and only made once, so a new session only refreshes the overlay.
         if (session === s) _state.value = ReaderState.Ready(s.withOutline(outline))
@@ -289,7 +292,7 @@ class ReaderViewModel(
                         locator = pos.locator.toJSON().toString(),
                         position = pos.page,
                         progression = pos.locator.locations.totalProgression ?: 0.0,
-                        chapter = pos.chapter?.entry?.title ?: pos.locator.title,
+                        chapter = pos.chapter?.label ?: pos.locator.title,
                         snippet = snippet?.ifEmpty { null },
                     ),
                 )
@@ -386,7 +389,7 @@ private fun Locator.toSearchResult(outline: BookOutline): SearchResult {
     val page = outline.pageOf(this)
     return SearchResult(
         locator = this,
-        chapter = page?.let { outline.chapterAt(it).entry?.title } ?: title,
+        chapter = page?.let { outline.chapterAt(it).label } ?: title,
         page = page,
         before = trimBefore(text.before.orEmpty().replace(WHITESPACE, " ")),
         match = text.highlight.orEmpty().replace(WHITESPACE, " "),

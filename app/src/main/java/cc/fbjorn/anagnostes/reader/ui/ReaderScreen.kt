@@ -305,19 +305,41 @@ private fun MenuBottomBar(
                 Icon(Icons.AutoMirrored.Outlined.List, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
+                    // Page counters a step quieter than the titles, still readable (~4.5:1 on the bar).
+                    val pagesLeftColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                     Text(
                         shownChapter?.entry?.title ?: stringResource(R.string.reader_contents),
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    // Sub-chapter on its own line: its title and the pages left in it.
+                    val section = shownChapter?.section
+                    if (section != null && pageCount > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                section.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            val left = shownChapter.sectionPagesLeft
+                            Text(
+                                " · " + pluralStringResource(R.plurals.reader_pages_left_section, left, left),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = pagesLeftColor,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                     if (shownChapter != null && pageCount > 0) {
                         val left = shownChapter.pagesLeft
                         Text(
                             if (shownChapter.isLastChapter) pluralStringResource(R.plurals.reader_pages_left_book, left, left)
                             else pluralStringResource(R.plurals.reader_pages_left_chapter, left, left),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = pagesLeftColor,
                         )
                     }
                 }
