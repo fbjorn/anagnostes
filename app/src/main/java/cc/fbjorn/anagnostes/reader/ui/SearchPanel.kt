@@ -2,6 +2,7 @@ package cc.fbjorn.anagnostes.reader.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,12 +44,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.R
@@ -165,13 +170,6 @@ private fun SearchResultItem(result: SearchResult, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.onPrimaryContainer,
         background = MaterialTheme.colorScheme.primaryContainer,
     )
-    val snippet = remember(result, highlight) {
-        buildAnnotatedString {
-            append(result.before)
-            withStyle(highlight) { append(result.match) }
-            append(result.after)
-        }
-    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -197,6 +195,51 @@ private fun SearchResultItem(result: SearchResult, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text(snippet, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        Snippet(result, highlight)
     }
+}
+
+private const val SNIPPET_LINES = 6
+
+/** Lines of context kept above the match when the text before it has to be cut. */
+private const val LINES_BEFORE_MATCH = 2
+
+/** The match with its context, the text before it cut short when it would push the match out of sight. */
+@Composable
+private fun Snippet(result: SearchResult, highlight: SpanStyle) {
+    val style = MaterialTheme.typography.bodyMedium
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth
+        val text = remember(result, highlight, style, width) {
+            fitSnippet(result, highlight) { measurer.measure(it, style, constraints = Constraints(maxWidth = width)) }
+        }
+        Text(text, style = style, maxLines = SNIPPET_LINES, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private fun fitSnippet(
+    result: SearchResult,
+    highlight: SpanStyle,
+    measure: (AnnotatedString) -> TextLayoutResult,
+): AnnotatedString {
+    fun build(before: String) = buildAnnotatedString {
+        append(before)
+        withStyle(highlight) { append(result.match) }
+        append(result.after)
+    }
+    var before = result.before
+    // A cut can rewrap the text, so check again; a couple of rounds settle it.
+    repeat(3) {
+        val layout = measure(build(before))
+        val matchEnd = (before.length + result.match.length - 1).coerceAtLeast(0)
+        // Fine as long as the match is whole and a line of what follows shows too.
+        if (layout.getLineForOffset(matchEnd) <= SNIPPET_LINES - 2) return build(before)
+        val dropLines = layout.getLineForOffset(before.length) - LINES_BEFORE_MATCH
+        if (dropLines <= 0) return build(before)
+        val cut = layout.getLineStart(dropLines)
+        if (cut <= 0 || cut > before.length) return build(before)
+        before = "…" + before.substring(cut).trimStart()
+    }
+    return build(before)
 }
