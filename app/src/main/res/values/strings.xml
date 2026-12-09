@@ -223,6 +223,7 @@
     <string name="stats_year">This year</string>
     <string name="stats_all_time">All time</string>
     <string name="stats_books">By book</string>
+    <string name="stats_removed">Removed from the shelf</string>
     <string name="stats_empty">No reading time yet</string>
     <string name="stats_empty_hint">Time spent in the reader shows up here.</string>
     <string name="duration_none">0 min</string>

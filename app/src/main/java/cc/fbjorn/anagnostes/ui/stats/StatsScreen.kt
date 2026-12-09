@@ -166,6 +166,14 @@ private fun BookTime(item: BookReadingTime) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (item.removed) {
+                Text(
+                    stringResource(R.string.stats_removed),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    maxLines = 1,
+                )
+            }
         }
         Text(readingTimeText(item.total), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }

@@ -52,6 +52,10 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE contentHash = :hash LIMIT 1")
     suspend fun findByHash(hash: String): BookEntity?
 
+    /** Another book on the shelf with the same file as book [id]. */
+    @Query("SELECT * FROM books WHERE contentHash = :hash AND id != :id ORDER BY addedAt LIMIT 1")
+    suspend fun findOtherByHash(hash: String, id: Long): BookEntity?
+
     @Insert
     suspend fun insert(book: BookEntity): Long
 
@@ -132,8 +136,16 @@ interface InlineHeadingsDao {
     suspend fun deleteForBook(bookId: Long)
 }
 
-/** Reading time of one book. */
-data class BookReadingTime(val bookId: Long, val title: String, val authors: String, val coverPath: String?, val coverUrl: String?, val total: Long)
+/** Reading time of one book; [removed] when the book is no longer on the shelf. */
+data class BookReadingTime(
+    val bookId: Long,
+    val title: String,
+    val authors: String,
+    val coverPath: String?,
+    val coverUrl: String?,
+    val removed: Boolean,
+    val total: Long,
+)
 
 @Dao
 abstract class ReadingSessionDao {
@@ -178,10 +190,89 @@ abstract class ReadingSessionDao {
     @Query("SELECT COALESCE(SUM(duration), 0) FROM reading_sessions WHERE bookId = :bookId")
     abstract fun observeBookTotal(bookId: Long): Flow<Long>
 
-    /** Books by the time spent reading them, most first (books removed from the shelf are left out). */
+    /**
+     * Books by the time spent reading them, most first, books removed from the shelf included.
+     * Time of books removed before removed_books existed has nothing to name it by and only
+     * counts in the totals.
+     */
     @Query(
-        "SELECT b.id AS bookId, b.title, b.authors, b.coverPath, b.coverUrl, SUM(s.duration) AS total " +
-            "FROM reading_sessions s JOIN books b ON b.id = s.bookId GROUP BY b.id ORDER BY total DESC",
+        "SELECT s.bookId AS bookId, COALESCE(b.title, r.title) AS title, COALESCE(b.authors, r.authors) AS authors, " +
+            "COALESCE(b.coverPath, r.coverPath) AS coverPath, COALESCE(b.coverUrl, r.coverUrl) AS coverUrl, " +
+            "b.id IS NULL AS removed, SUM(s.duration) AS total " +
+            "FROM reading_sessions s LEFT JOIN books b ON b.id = s.bookId LEFT JOIN removed_books r ON r.bookId = s.bookId " +
+            "WHERE b.id IS NOT NULL OR r.bookId IS NOT NULL GROUP BY s.bookId ORDER BY total DESC",
     )
     abstract fun observeByBook(): Flow<List<BookReadingTime>>
+}
+
+@Dao
+abstract class RemovedBookDao {
+    /**
+     * Takes [book] off the shelf. With [keep], its sessions stay and so do its bookmarks when the
+     * file can be recognised again; without, bookmarks go (sessions always stay for the totals).
+     */
+    @Transaction
+    open suspend fun remove(book: BookEntity, keep: RemovedBookEntity?) {
+        if (keep != null) insert(keep)
+        if (keep?.contentHash == null) deleteBookmarks(book.id)
+        deleteInlineHeadings(book.id)
+        deleteBook(book.id)
+    }
+
+    /**
+     * Gives book [bookId] what was kept of removed books with the same file: sessions, bookmarks,
+     * position and the "read" mark. Returns the records used, so their cover files can go.
+     */
+    @Transaction
+    open suspend fun restore(bookId: Long, hash: String): List<RemovedBookEntity> {
+        val removed = findByHash(hash)
+        if (removed.isEmpty()) return removed
+        for (r in removed) {
+            moveSessions(r.bookId, bookId)
+            moveBookmarks(r.bookId, bookId)
+            delete(r.bookId)
+        }
+        val last = removed.filter { it.lastLocator != null }.maxByOrNull { it.lastReadAt ?: 0 }
+        restoreReading(
+            id = bookId,
+            locator = last?.lastLocator,
+            progression = last?.progression ?: 0f,
+            readAt = removed.mapNotNull { it.lastReadAt }.maxOrNull(),
+            finishedAt = removed.mapNotNull { it.finishedAt }.maxOrNull(),
+        )
+        return removed
+    }
+
+    @Query("SELECT EXISTS(SELECT 1 FROM reading_sessions WHERE bookId = :bookId)")
+    abstract suspend fun hasSessions(bookId: Long): Boolean
+
+    @Query("SELECT * FROM removed_books WHERE contentHash = :hash")
+    protected abstract suspend fun findByHash(hash: String): List<RemovedBookEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract suspend fun insert(removed: RemovedBookEntity)
+
+    @Query("DELETE FROM removed_books WHERE bookId = :bookId")
+    protected abstract suspend fun delete(bookId: Long)
+
+    @Query("UPDATE reading_sessions SET bookId = :to WHERE bookId = :from")
+    protected abstract suspend fun moveSessions(from: Long, to: Long)
+
+    @Query("UPDATE bookmarks SET bookId = :to WHERE bookId = :from")
+    protected abstract suspend fun moveBookmarks(from: Long, to: Long)
+
+    @Query(
+        "UPDATE books SET lastLocator = COALESCE(:locator, lastLocator), progression = CASE WHEN :locator IS NULL THEN progression ELSE :progression END, " +
+            "lastReadAt = COALESCE(:readAt, lastReadAt), finishedAt = COALESCE(:finishedAt, finishedAt) WHERE id = :id",
+    )
+    protected abstract suspend fun restoreReading(id: Long, locator: String?, progression: Float, readAt: Long?, finishedAt: Long?)
+
+    @Query("DELETE FROM bookmarks WHERE bookId = :bookId")
+    protected abstract suspend fun deleteBookmarks(bookId: Long)
+
+    @Query("DELETE FROM inline_headings WHERE bookId = :bookId")
+    protected abstract suspend fun deleteInlineHeadings(bookId: Long)
+
+    @Query("DELETE FROM books WHERE id = :id")
+    protected abstract suspend fun deleteBook(id: Long)
 }

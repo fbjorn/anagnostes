@@ -7,8 +7,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ServerEntity::class, BookEntity::class, BookmarkEntity::class, CatalogBookmarkEntity::class, InlineHeadingsEntity::class, ReadingSessionEntity::class],
-    version = 7,
+    entities = [ServerEntity::class, BookEntity::class, BookmarkEntity::class, CatalogBookmarkEntity::class, InlineHeadingsEntity::class, ReadingSessionEntity::class, RemovedBookEntity::class],
+    version = 8,
     exportSchema = true,
     autoMigrations = [
         // v2: nullable downloadUrl (imported files), contentHash, series
@@ -23,6 +23,8 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 5, to = 6),
         // v7: endedAt on reading_sessions (to continue a session when coming back soon)
         AutoMigration(from = 6, to = 7),
+        // v8: removed_books table (history of books taken off the shelf, restored by content hash)
+        AutoMigration(from = 7, to = 8),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,6 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun catalogBookmarks(): CatalogBookmarkDao
     abstract fun inlineHeadings(): InlineHeadingsDao
     abstract fun readingSessions(): ReadingSessionDao
+    abstract fun removedBooks(): RemovedBookDao
 
     companion object {
         fun create(context: Context): AppDatabase =

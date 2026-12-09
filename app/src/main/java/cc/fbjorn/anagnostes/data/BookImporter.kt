@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 class BookImporter(
     private val context: Context,
     private val dao: BookDao,
+    private val history: BookHistory,
     private val storage: BookStorage,
 ) {
     sealed interface Result {
@@ -79,7 +80,9 @@ class BookImporter(
                 preferFileMetadata = true,
             )
             val id = dao.insert(book)
-            Result.Added(book.copy(id = id))
+            // The same file read before and taken off the shelf: bring back its reading time, bookmarks and position.
+            history.restore(id, book.contentHash)
+            Result.Added(dao.get(id) ?: book.copy(id = id))
         } catch (e: CancellationException) {
             temp.delete()
             throw e

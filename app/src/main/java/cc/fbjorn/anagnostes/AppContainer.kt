@@ -2,6 +2,7 @@ package cc.fbjorn.anagnostes
 
 import android.content.Context
 import androidx.work.WorkManager
+import cc.fbjorn.anagnostes.data.BookHistory
 import cc.fbjorn.anagnostes.data.BookImporter
 import cc.fbjorn.anagnostes.data.LibraryRepository
 import cc.fbjorn.anagnostes.data.ServerRepository
@@ -27,8 +28,9 @@ class AppContainer(context: Context) {
     val opdsClient = OpdsClient(httpClient, authRegistry)
     val bookStorage = BookStorage(context)
     val servers = ServerRepository(database.servers(), database.catalogBookmarks(), CredentialCipher(), authRegistry, appScope)
-    val library = LibraryRepository(database.books(), database.bookmarks(), database.inlineHeadings(), database.readingSessions(), WorkManager.getInstance(context), bookStorage)
-    val importer = BookImporter(context, database.books(), bookStorage)
+    val history = BookHistory(database.removedBooks())
+    val library = LibraryRepository(database.books(), database.readingSessions(), history, WorkManager.getInstance(context), bookStorage)
+    val importer = BookImporter(context, database.books(), history, bookStorage)
     val readerSettings = ReaderSettingsStore(context)
     val shelfPrefs = ShelfPrefs(context)
     val publications = PublicationOpenerHolder(context)

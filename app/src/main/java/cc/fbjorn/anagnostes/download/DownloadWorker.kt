@@ -4,6 +4,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -11,6 +14,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import cc.fbjorn.anagnostes.AnagnostesApp
 import cc.fbjorn.anagnostes.R
+import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookState
 import cc.fbjorn.anagnostes.data.net.await
 import cc.fbjorn.anagnostes.formats.BookFormat
@@ -82,9 +86,17 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val finished = withContext(Dispatchers.IO) {
                 BookFinalizer(storage).finalize(temp, book, format, preferFileMetadata = false).copy(fileSize = size)
             }
+            val hash = finished.contentHash
+            val existing = hash?.let { dao.findOtherByHash(it, bookId) }
+            if (existing != null) {
+                keepExisting(existing, book, finished)
+                return Result.success()
+            }
             // Embedded cover first (works offline, matches the file); the catalog's cover otherwise.
             val coverPath = finished.coverPath ?: book.coverUrl?.let { downloadCover(it, storage.newCoverFile()) }
             dao.update(finished.copy(coverPath = coverPath))
+            // The same file read before and taken off the shelf: bring back its reading time, bookmarks and position.
+            container.history.restore(bookId, hash)
             Result.success()
         } catch (e: CancellationException) {
             temp.delete()
@@ -99,6 +111,33 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 Result.failure()
             }
         }
+    }
+
+    /**
+     * The downloaded file is already on the shelf (imported, or downloaded from another link): keep
+     * that book and drop this one. An imported book takes this catalog link, so the catalog shows
+     * it as on the shelf.
+     */
+    private suspend fun keepExisting(existing: BookEntity, download: BookEntity, finished: BookEntity) {
+        val dao = container.database.books()
+        withContext(Dispatchers.IO) {
+            finished.filePath?.let { File(it).delete() }
+            finished.coverPath?.let { File(it).delete() }
+        }
+        if (existing.downloadUrl == null) {
+            dao.update(
+                existing.copy(
+                    serverId = download.serverId,
+                    entryId = download.entryId,
+                    downloadUrl = download.downloadUrl,
+                    declaredMime = download.declaredMime,
+                    coverUrl = existing.coverUrl ?: download.coverUrl,
+                ),
+            )
+        }
+        dao.delete(download)
+        val message = applicationContext.getString(R.string.import_duplicate_one, existing.title)
+        Handler(Looper.getMainLooper()).post { Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show() }
     }
 
     private suspend fun downloadCover(url: String, target: File): String? = try {

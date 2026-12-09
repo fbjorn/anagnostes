@@ -7,10 +7,8 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import cc.fbjorn.anagnostes.data.db.BookDao
-import cc.fbjorn.anagnostes.data.db.BookmarkDao
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookState
-import cc.fbjorn.anagnostes.data.db.InlineHeadingsDao
 import cc.fbjorn.anagnostes.data.db.ReadingSessionDao
 import cc.fbjorn.anagnostes.download.BookStorage
 import cc.fbjorn.anagnostes.download.DownloadWorker
@@ -31,9 +29,8 @@ data class LibraryBook(val book: BookEntity, val progress: Float?) {
 
 class LibraryRepository(
     private val dao: BookDao,
-    private val bookmarks: BookmarkDao,
-    private val inlineHeadings: InlineHeadingsDao,
     private val readingSessions: ReadingSessionDao,
+    private val history: BookHistory,
     private val workManager: WorkManager,
     private val storage: BookStorage,
 ) {
@@ -107,14 +104,13 @@ class LibraryRepository(
     suspend fun delete(bookId: Long) {
         val book = dao.get(bookId) ?: return
         workManager.cancelUniqueWork(DownloadWorker.uniqueName(bookId))
+        // Reading time, bookmarks and the "read" mark are kept, see BookHistory; so is the cover, for the statistics.
+        val keptCover = history.remove(book)
         withContext(Dispatchers.IO) {
             book.filePath?.let { File(it).delete() }
-            book.coverPath?.let { File(it).delete() }
+            book.coverPath?.takeIf { it != keptCover }?.let { File(it).delete() }
             storage.tempFile(bookId).delete()
         }
-        bookmarks.deleteForBook(bookId)
-        inlineHeadings.deleteForBook(bookId)
-        dao.delete(book)
     }
 
     private fun enqueue(bookId: Long) {

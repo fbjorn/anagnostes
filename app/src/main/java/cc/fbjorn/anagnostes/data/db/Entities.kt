@@ -129,3 +129,25 @@ data class ReadingSessionEntity(
     /** Milliseconds actually spent reading. */
     val duration: Long,
 )
+
+/**
+ * What is kept of a book taken off the shelf: its reading sessions and bookmarks stay under
+ * [bookId], so the time spent reading it stays in the statistics, and adding the same file again
+ * (same [contentHash]) brings back the time, the bookmarks, the position and the "read" mark.
+ */
+@Entity(tableName = "removed_books", indices = [Index("contentHash")])
+data class RemovedBookEntity(
+    /** Id the book had on the shelf; reading_sessions and bookmarks still point to it. */
+    @PrimaryKey val bookId: Long,
+    val contentHash: String?,
+    val title: String,
+    val authors: String,
+    /** The book's cover file, kept for the statistics until the book comes back. */
+    val coverPath: String? = null,
+    val coverUrl: String? = null,
+    val lastLocator: String? = null,
+    val progression: Float = 0f,
+    val lastReadAt: Long? = null,
+    val finishedAt: Long? = null,
+    val removedAt: Long = System.currentTimeMillis(),
+)
