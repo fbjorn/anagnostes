@@ -86,8 +86,15 @@ fun EntryDetails(
         if (entry.acquisitionLinks.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.formats), style = MaterialTheme.typography.titleSmall)
-                // Supported formats (EPUB) first.
-                entry.acquisitionLinks.sortedByDescending { MimeTypes.formatOf(it.effectiveType).supported }.forEach { link ->
+                // Supported formats first, EPUB before FB2.
+                entry.acquisitionLinks.sortedBy { link ->
+                    val format = MimeTypes.formatOf(link.effectiveType)
+                    when {
+                        format == BookFormat.EPUB -> 0
+                        format.supported -> 1
+                        else -> 2
+                    }
+                }.forEach { link ->
                     AcquisitionRow(link, libraryState[link.href], onDownload = { onDownload(link) }, onRetry = onRetry)
                 }
             }

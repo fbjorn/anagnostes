@@ -23,6 +23,17 @@ class BookStorage(context: Context) {
         return candidate
     }
 
+    /** EPUBs the reader makes from FB2 books. Not backed up: they are made again when missing. */
+    val convertedDir: File = File(context.noBackupFilesDir, "converted").apply { mkdirs() }
+
+    /** The EPUB made from the book with [key] by converter [version]. */
+    fun convertedFile(key: String, version: Int) = File(convertedDir, "$key-v$version.epub")
+
+    /** Removes every EPUB made from the book with [key] (all converter versions). */
+    fun deleteConverted(key: String) {
+        convertedDir.listFiles { f -> f.name.startsWith("$key-") }?.forEach { it.delete() }
+    }
+
     fun tempFile(bookId: Long) = File(booksDir, ".download-$bookId.part")
 
     fun importTempFile(): File = File.createTempFile(".import-", ".part", booksDir)

@@ -3,6 +3,8 @@ package cc.fbjorn.anagnostes.reader
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.InlineHeadingsDao
 import cc.fbjorn.anagnostes.data.db.InlineHeadingsEntity
+import cc.fbjorn.anagnostes.formats.BookFormat
+import cc.fbjorn.anagnostes.formats.Fb2Epub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -237,5 +239,10 @@ class InlineHeadingsStore(private val dao: InlineHeadingsDao) {
         return scan
     }
 
-    private fun fileKey(book: BookEntity): String = book.contentHash ?: "size:${book.fileSize}:${book.filePath}"
+    private fun fileKey(book: BookEntity): String {
+        val file = book.contentHash ?: "size:${book.fileSize}:${book.filePath}"
+        // FB2 books are read through a converted EPUB: a new converter may lay the text out differently.
+        val converted = book.format == BookFormat.FB2.name || book.format == BookFormat.FB2_ZIP.name
+        return if (converted) "$file:fb2epub${Fb2Epub.VERSION}" else file
+    }
 }

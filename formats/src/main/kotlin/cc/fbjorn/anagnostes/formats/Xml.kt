@@ -73,3 +73,17 @@ internal fun XmlPullParser.readText(): String {
 internal fun escapeHtml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 internal fun String?.clean(): String? = this?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
+
+/** Text of an element without whitespace normalization (e.g. base64 `<binary>` data). */
+internal fun XmlPullParser.readRawText(): String {
+    val sb = StringBuilder()
+    val depth = depth
+    while (true) {
+        when (next()) {
+            XmlPullParser.TEXT, XmlPullParser.CDSECT -> text?.let(sb::append)
+            XmlPullParser.END_TAG -> if (this.depth == depth) break
+            XmlPullParser.END_DOCUMENT -> break
+        }
+    }
+    return sb.toString()
+}

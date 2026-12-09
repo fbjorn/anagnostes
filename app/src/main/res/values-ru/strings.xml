@@ -96,8 +96,8 @@
     <string name="importing_books">Книги добавляются на полку…</string>
     <string name="import_added_one">«%1$s» добавлена на полку</string>
     <string name="import_duplicate_one">«%1$s» уже на полке</string>
-    <string name="import_unsupported_one">«%1$s» — не книга EPUB</string>
-    <string name="import_unsupported_format">«%1$s» в формате %2$s, который пока не поддерживается. Добавлять можно только книги EPUB.</string>
+    <string name="import_unsupported_one">«%1$s» — не книга EPUB или FB2</string>
+    <string name="import_unsupported_format">«%1$s» в формате %2$s, который пока не поддерживается. Добавлять можно только книги EPUB и FB2.</string>
     <string name="import_failed_one">Не удалось добавить «%1$s»</string>
     <plurals name="import_added_many">
         <item quantity="one">Добавлена %1$d книга.</item>
@@ -106,10 +106,10 @@
         <item quantity="other">Добавлено %1$d книги.</item>
     </plurals>
     <plurals name="import_skipped_many">
-        <item quantity="one">Пропущен %1$d файл (дубликат или не EPUB).</item>
-        <item quantity="few">Пропущено %1$d файла (дубликаты или не EPUB).</item>
-        <item quantity="many">Пропущено %1$d файлов (дубликаты или не EPUB).</item>
-        <item quantity="other">Пропущено %1$d файла (дубликаты или не EPUB).</item>
+        <item quantity="one">Пропущен %1$d файл (дубликат или не книга).</item>
+        <item quantity="few">Пропущено %1$d файла (дубликаты или не книги).</item>
+        <item quantity="many">Пропущено %1$d файлов (дубликаты или не книги).</item>
+        <item quantity="other">Пропущено %1$d файла (дубликаты или не книги).</item>
     </plurals>
     <string name="series_entry">%1$s, № %2$s</string>
 

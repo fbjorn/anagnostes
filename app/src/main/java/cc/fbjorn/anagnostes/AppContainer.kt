@@ -33,5 +33,5 @@ class AppContainer(context: Context) {
     val importer = BookImporter(context, database.books(), history, bookStorage)
     val readerSettings = ReaderSettingsStore(context)
     val shelfPrefs = ShelfPrefs(context)
-    val publications = PublicationOpenerHolder(context)
+    val publications = PublicationOpenerHolder(context, bookStorage)
 }

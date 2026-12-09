@@ -12,6 +12,7 @@ import cc.fbjorn.anagnostes.data.db.BookState
 import cc.fbjorn.anagnostes.data.db.ReadingSessionDao
 import cc.fbjorn.anagnostes.download.BookStorage
 import cc.fbjorn.anagnostes.download.DownloadWorker
+import cc.fbjorn.anagnostes.reader.convertedKey
 import cc.fbjorn.anagnostes.opds.OpdsEntry
 import cc.fbjorn.anagnostes.opds.OpdsLink
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +111,7 @@ class LibraryRepository(
             book.filePath?.let { File(it).delete() }
             book.coverPath?.takeIf { it != keptCover }?.let { File(it).delete() }
             storage.tempFile(bookId).delete()
+            storage.deleteConverted(convertedKey(book))
         }
     }
 

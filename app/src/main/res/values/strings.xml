@@ -98,16 +98,16 @@
     <string name="importing_books">Adding books to your shelf…</string>
     <string name="import_added_one">Added “%1$s” to your shelf</string>
     <string name="import_duplicate_one">“%1$s” is already on your shelf</string>
-    <string name="import_unsupported_one">“%1$s” is not an EPUB book</string>
-    <string name="import_unsupported_format">“%1$s” is %2$s, which is not supported yet. Only EPUB books can be added.</string>
+    <string name="import_unsupported_one">“%1$s” is not an EPUB or FB2 book</string>
+    <string name="import_unsupported_format">“%1$s” is %2$s, which is not supported yet. Only EPUB and FB2 books can be added.</string>
     <string name="import_failed_one">Could not add “%1$s”</string>
     <plurals name="import_added_many">
         <item quantity="one">Added %1$d book.</item>
         <item quantity="other">Added %1$d books.</item>
     </plurals>
     <plurals name="import_skipped_many">
-        <item quantity="one">%1$d file skipped (duplicate or not an EPUB).</item>
-        <item quantity="other">%1$d files skipped (duplicates or not EPUBs).</item>
+        <item quantity="one">%1$d file skipped (duplicate or not a book).</item>
+        <item quantity="other">%1$d files skipped (duplicates or not books).</item>
     </plurals>
     <string name="series_entry">%1$s #%2$s</string>
 

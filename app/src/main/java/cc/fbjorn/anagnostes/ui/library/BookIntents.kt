@@ -34,9 +34,10 @@ fun shareBook(context: Context, book: BookEntity) {
     context.startActivity(Intent.createChooser(intent, book.title))
 }
 
-/** Our own reader handles EPUB files that finished downloading. */
+/** Our own reader handles EPUB and FB2 files that finished downloading. */
 val BookEntity.isReadable: Boolean
-    get() = state == BookState.READY && format == BookFormat.EPUB.name && filePath != null
+    get() = state == BookState.READY && filePath != null &&
+        format?.let { runCatching { BookFormat.valueOf(it) }.getOrNull() }?.supported == true
 
 fun openReader(context: Context, book: BookEntity) {
     if (book.filePath?.let(::File)?.exists() != true) {

@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 /**
  * Adds book files from other apps (share sheet, "open with", the system file picker) to the shelf.
  * The file type is detected from its contents (names and MIME types from other apps are unreliable);
- * only supported formats (EPUB for now) are kept.
+ * only supported formats (EPUB, FB2) are kept.
  */
 class BookImporter(
     private val context: Context,
@@ -72,7 +72,7 @@ class BookImporter(
                 temp.delete()
                 return@withContext Result.Duplicate(existing)
             }
-            val fallbackTitle = name.removeSuffix(".epub").ifBlank { name }
+            val fallbackTitle = name.removeSuffix(".zip").removeSuffix(".fb2").removeSuffix(".epub").ifBlank { name }
             val book = BookFinalizer(storage).finalize(
                 temp,
                 BookEntity(title = fallbackTitle, authors = "", state = BookState.READY),

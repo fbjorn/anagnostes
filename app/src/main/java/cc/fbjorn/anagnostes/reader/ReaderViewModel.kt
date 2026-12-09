@@ -181,7 +181,7 @@ class ReaderViewModel(
                 _state.value = ReaderState.Failed(null)
                 return@launch
             }
-            val publication = opener.open(file).getOrElse {
+            val publication = opener.open(book, file).getOrElse {
                 _state.value = ReaderState.Failed(it.message)
                 return@launch
             }
