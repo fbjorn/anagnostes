@@ -22,7 +22,7 @@ internal object Xhtml {
     fun decode(bytes: ByteArray): String = when {
         bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() -> String(bytes, Charsets.UTF_16BE).drop(1)
         bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() -> String(bytes, Charsets.UTF_16LE).drop(1)
-        else -> String(bytes, Charsets.UTF_8).removePrefix("﻿")
+        else -> String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
     }
 
     /** The markup with non-void self-closing tags expanded, so the HTML parser builds the intended tree. */
