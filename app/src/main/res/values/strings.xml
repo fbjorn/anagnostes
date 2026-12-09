@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Anagnostes</string>
+    <string name="app_name" translatable="false">Anagnostes</string>
 
     <!-- Navigation -->
     <string name="tab_library">My shelf</string>
@@ -186,6 +186,9 @@
     <!-- Downloads -->
     <string name="downloads_channel">Downloads</string>
     <string name="downloading_book">Downloading a book</string>
+    <string name="download_error_auth">Authentication failed (HTTP %1$d)</string>
+    <string name="download_error_http">HTTP %1$d</string>
+    <string name="download_error_web_page">The server returned a web page instead of the book</string>
 
     <string name="reader_note_open_in_book">Go to note</string>
 

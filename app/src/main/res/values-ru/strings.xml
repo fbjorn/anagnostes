@@ -1,0 +1,243 @@
+<resources>
+    <!-- Navigation -->
+    <string name="tab_library">Моя полка</string>
+    <string name="tab_catalogs">Каталоги</string>
+    <string name="tab_stats">Время чтения</string>
+
+    <!-- Common -->
+    <string name="back">Назад</string>
+    <string name="cancel">Отмена</string>
+    <string name="retry">Повторить</string>
+    <string name="save">Сохранить</string>
+    <string name="edit">Изменить</string>
+    <string name="delete">Удалить</string>
+    <string name="remove">Убрать</string>
+    <string name="more">Ещё</string>
+    <string name="clear">Очистить</string>
+    <string name="refresh">Обновить</string>
+    <string name="search">Поиск</string>
+
+    <!-- Loading -->
+    <string name="loading_catalog">Загрузка «%1$s»…</string>
+    <string name="searching_for">Поиск «%1$s»…</string>
+    <string name="loading_elapsed">Ожидание ответа сервера: %1$d с</string>
+    <string name="loading_slow_hint">Этот каталог отвечает медленно. Можно подождать ещё или отменить.</string>
+    <string name="loading_cancelled">Загрузка отменена</string>
+    <string name="loading_more">Загрузка…</string>
+    <string name="loading_more_elapsed">Загрузка… %1$d с</string>
+
+    <!-- Errors -->
+    <string name="error_auth_required">Для этого каталога нужен вход</string>
+    <string name="error_auth_failed">Неверное имя пользователя или пароль</string>
+    <string name="error_auth_details">Проверьте данные для входа в этот каталог.</string>
+    <string name="error_http">Сервер ответил ошибкой %1$d</string>
+    <string name="error_not_catalog">Это не каталог OPDS</string>
+    <string name="error_not_catalog_details">Сервер вернул веб-страницу вместо ленты каталога. Проверьте адрес: ленты OPDS часто находятся по пути /opds.</string>
+    <string name="error_malformed">Не удалось прочитать ленту каталога</string>
+    <string name="error_network">Сервер недоступен</string>
+    <string name="error_invalid_url">Неверный адрес</string>
+    <string name="error_generic">Что-то пошло не так</string>
+
+    <!-- Catalogs -->
+    <string name="add_catalog">Добавить каталог</string>
+    <string name="edit_catalog">Изменить каталог</string>
+    <string name="add_named_catalog">Добавить %1$s</string>
+    <string name="no_catalogs">Каталогов пока нет</string>
+    <string name="no_catalogs_hint">Добавьте каталог OPDS: публичную библиотеку или свой сервер Calibre, Calibre-Web, COPS или Kavita.</string>
+    <string name="has_credentials">С входом</string>
+    <string name="delete_catalog_title">Удалить каталог?</string>
+    <string name="delete_catalog_message">«%1$s» будет удалён. Скачанные книги останутся на полке.</string>
+    <string name="catalog_url">Адрес каталога</string>
+    <string name="catalog_name">Название</string>
+    <string name="catalog_name_hint">Оставьте пустым, чтобы взять название из каталога</string>
+    <string name="credentials_optional">Вход (необязательно)</string>
+    <string name="username">Имя пользователя</string>
+    <string name="password">Пароль</string>
+    <string name="password_keep_hint">Оставьте пустым, чтобы сохранить прежний пароль</string>
+    <string name="toggle_password">Показать или скрыть пароль</string>
+    <string name="test_connection">Проверить подключение</string>
+    <string name="connecting">Подключение…</string>
+    <string name="connecting_elapsed">Подключение… %1$d с</string>
+    <string name="connection_ok">Подключено к «%1$s» (записей: %2$d)</string>
+    <string name="edit_credentials">Изменить данные входа</string>
+
+    <!-- Feed -->
+    <string name="search_hint">Название, автор…</string>
+    <string name="search_results_title">Поиск: %1$s</string>
+    <string name="search_unavailable">Этот каталог не поддерживает поиск</string>
+    <string name="search_failed">Не удалось подготовить поиск</string>
+    <string name="search_no_results">Ничего не найдено</string>
+    <string name="results_count">Результатов: %1$d</string>
+    <string name="feed_empty">Этот раздел пуст</string>
+    <string name="select_book">Выберите книгу, чтобы увидеть подробности</string>
+    <string name="formats">Скачать</string>
+    <string name="format_not_supported">%1$s пока не поддерживается</string>
+    <string name="download">Скачать</string>
+    <string name="downloading">Скачивание…</string>
+    <string name="in_library">На полке</string>
+    <string name="open_in_browser">Открыть в браузере</string>
+    <string name="related">Связанное</string>
+
+    <!-- Library -->
+    <string name="library_empty">Полка пуста</string>
+    <string name="library_empty_hint">Здесь появятся книги, скачанные из каталогов.</string>
+    <string name="browse_catalogs">Открыть каталоги</string>
+    <string name="open_with">Открыть в…</string>
+    <string name="share">Поделиться</string>
+    <string name="cancel_download">Отменить скачивание</string>
+    <string name="download_failed">Ошибка скачивания: %1$s</string>
+    <string name="delete_book_title">Удалить книгу?</string>
+    <string name="delete_book_message">«%1$s» и её файл будут удалены с этого устройства.</string>
+    <string name="file_missing">Файл книги не найден</string>
+    <string name="no_app_to_open">Нет приложения, которое может открыть этот файл</string>
+
+    <!-- Import -->
+    <string name="add_books">Добавить книги</string>
+    <string name="importing_books">Книги добавляются на полку…</string>
+    <string name="import_added_one">«%1$s» добавлена на полку</string>
+    <string name="import_duplicate_one">«%1$s» уже на полке</string>
+    <string name="import_unsupported_one">«%1$s» — не книга EPUB</string>
+    <string name="import_unsupported_format">«%1$s» в формате %2$s, который пока не поддерживается. Добавлять можно только книги EPUB.</string>
+    <string name="import_failed_one">Не удалось добавить «%1$s»</string>
+    <plurals name="import_added_many">
+        <item quantity="one">Добавлена %1$d книга.</item>
+        <item quantity="few">Добавлено %1$d книги.</item>
+        <item quantity="many">Добавлено %1$d книг.</item>
+        <item quantity="other">Добавлено %1$d книги.</item>
+    </plurals>
+    <plurals name="import_skipped_many">
+        <item quantity="one">Пропущен %1$d файл (дубликат или не EPUB).</item>
+        <item quantity="few">Пропущено %1$d файла (дубликаты или не EPUB).</item>
+        <item quantity="many">Пропущено %1$d файлов (дубликаты или не EPUB).</item>
+        <item quantity="other">Пропущено %1$d файла (дубликаты или не EPUB).</item>
+    </plurals>
+    <string name="series_entry">%1$s, № %2$s</string>
+
+    <!-- Reader -->
+    <string name="read">Читать</string>
+    <string name="details">Подробнее</string>
+    <string name="reader_open_failed">Не удалось открыть книгу</string>
+    <string name="reader_page_counter">%1$d / %2$d</string>
+    <string name="reader_page_of">Страница %1$d из %2$d</string>
+    <string name="reader_page_short">с. %1$d</string>
+    <string name="reader_percent">%1$d%%</string>
+    <string name="reader_progress_percent">Прочитано %1$d%%</string>
+    <string name="reader_finished">Прочитано</string>
+    <plurals name="reader_pages_left">
+        <item quantity="one">Осталась %1$d страница</item>
+        <item quantity="few">Осталось %1$d страницы</item>
+        <item quantity="many">Осталось %1$d страниц</item>
+        <item quantity="other">Осталось %1$d страницы</item>
+    </plurals>
+    <string name="reader_contents">Оглавление</string>
+    <string name="reader_no_contents">В этой книге нет оглавления</string>
+    <string name="reader_bookmarks">Закладки</string>
+    <string name="reader_bookmarks_count">Закладки (%1$d)</string>
+    <string name="reader_add_bookmark">Добавить закладку</string>
+    <string name="reader_remove_bookmark">Удалить закладку</string>
+    <string name="reader_bookmarked">Страница в закладках</string>
+    <string name="reader_no_bookmarks">Закладок пока нет</string>
+    <string name="reader_no_bookmarks_hint">Нажмите значок закладки в меню читалки, чтобы сохранить страницу.</string>
+    <string name="reader_bookmark_untitled">Закладка</string>
+    <string name="reader_bookmark_meta">Страница %1$d · %2$s</string>
+    <string name="reader_search">Поиск по книге</string>
+    <string name="reader_search_hint">Поиск по книге</string>
+    <string name="reader_search_too_short">Введите не меньше %1$d символов</string>
+    <string name="reader_search_nothing">По запросу «%1$s» ничего не найдено</string>
+    <string name="reader_search_truncated">Показаны только первые результаты: %1$d</string>
+    <plurals name="reader_search_count">
+        <item quantity="one">%1$d результат</item>
+        <item quantity="few">%1$d результата</item>
+        <item quantity="many">%1$d результатов</item>
+        <item quantity="other">%1$d результата</item>
+    </plurals>
+    <string name="reader_settings">Текст и оформление</string>
+    <string name="reader_theme_light">Светлая</string>
+    <string name="reader_theme_sepia">Сепия</string>
+    <string name="reader_theme_paper">Бумага</string>
+    <string name="reader_theme_dusk">Сумерки</string>
+    <string name="reader_theme_dark">Тёмная</string>
+    <string name="reader_theme_black">Чёрная</string>
+    <string name="reader_font_size">Размер шрифта</string>
+    <string name="reader_smaller">Уменьшить текст</string>
+    <string name="reader_larger">Увеличить текст</string>
+    <string name="reader_font_original">Как в книге</string>
+    <string name="reader_font_serif">С засечками</string>
+    <string name="reader_font_sans">Без засечек</string>
+    <string name="reader_font_mono">Моноширинный</string>
+    <string name="reader_font_dyslexic">OpenDyslexic</string>
+    <string name="reader_font_weight">Насыщенность шрифта</string>
+    <string name="reader_margins">Поля</string>
+    <string name="reader_line_height">Межстрочный интервал</string>
+    <string name="reader_paragraph_spacing">Интервал между абзацами</string>
+    <string name="reader_paragraph_indent">Абзацный отступ</string>
+    <string name="reader_alignment">Выравнивание</string>
+    <string name="reader_align_original">Как в книге</string>
+    <string name="reader_align_start">По левому краю</string>
+    <string name="reader_align_justify">По ширине</string>
+    <string name="reader_layout">Листание</string>
+    <string name="reader_layout_paged">Страницы</string>
+    <string name="reader_layout_scroll">Прокрутка</string>
+    <string name="reader_hyphenation">Переносы</string>
+    <string name="reader_publisher_styles">Оформление книги</string>
+    <string name="reader_publisher_styles_hint">Отключается при изменении интервалов, выравнивания и настроек абзацев</string>
+    <string name="reader_keep_screen_on">Не выключать экран</string>
+    <string name="reader_paper_texture">Текстура бумаги</string>
+    <string name="reader_paper_texture_hint">Лёгкая зернистость страницы вместо ровного цвета</string>
+    <string name="reader_brightness_swipe">Яркость жестом вдоль края</string>
+    <string name="reader_brightness_swipe_hint">Проведите вверх или вниз у левого или правого края; ниже минимального уровня — системная яркость</string>
+    <string name="reader_brightness_system">Системная</string>
+    <string name="reader_reset_settings">Сбросить настройки</string>
+
+    <!-- Downloads -->
+    <string name="downloads_channel">Загрузки</string>
+    <string name="downloading_book">Скачивание книги</string>
+    <string name="download_error_auth">Ошибка авторизации (HTTP %1$d)</string>
+    <string name="download_error_http">HTTP %1$d</string>
+    <string name="download_error_web_page">Сервер вернул веб-страницу вместо книги</string>
+
+    <string name="reader_note_open_in_book">Перейти к примечанию</string>
+
+    <!-- Home-screen widget -->
+    <string name="widget_label">Последняя книга</string>
+    <string name="widget_description">Обложка последней открытой книги; нажмите, чтобы продолжить чтение</string>
+    <string name="widget_no_book">Книга ещё не открывалась</string>
+
+    <!-- Catalog page bookmarks -->
+    <string name="catalog_bookmark_add">Добавить страницу в закладки</string>
+    <string name="catalog_bookmark_remove">Удалить закладку</string>
+    <string name="catalog_bookmarks">Страницы в закладках</string>
+    <string name="catalog_bookmarks_count">Страницы в закладках · %1$d</string>
+    <string name="catalog_bookmarks_current">Вы здесь</string>
+
+    <!-- Shelf: read books -->
+    <string name="shelf_hide_finished">Скрыть прочитанные</string>
+    <string name="shelf_show_finished">Показать прочитанные</string>
+    <string name="shelf_all_finished">Все книги здесь прочитаны</string>
+    <string name="shelf_all_finished_hint">Прочитанные книги скрыты с полки.</string>
+    <string name="book_finished">Прочитана</string>
+    <string name="book_finished_on">Прочитана · %1$s</string>
+    <string name="book_mark_finished">Отметить как прочитанную</string>
+    <string name="book_mark_unfinished">Отметить как непрочитанную</string>
+    <string name="book_reading_time">Время чтения: %1$s</string>
+    <string name="book_reset_reading_time">Сбросить</string>
+    <string name="book_reset_reading_time_title">Сбросить время чтения?</string>
+    <string name="book_reset_reading_time_message">Время чтения «%2$s» (%1$s) будет удалено из статистики. Это действие нельзя отменить.</string>
+
+    <!-- Reading statistics -->
+    <string name="stats_title">Время чтения</string>
+    <string name="stats_today">Сегодня</string>
+    <string name="stats_week">На этой неделе</string>
+    <string name="stats_month">В этом месяце</string>
+    <string name="stats_year">В этом году</string>
+    <string name="stats_all_time">За всё время</string>
+    <string name="stats_books">По книгам</string>
+    <string name="stats_removed">Убраны с полки</string>
+    <string name="stats_empty">Времени чтения пока нет</string>
+    <string name="stats_empty_hint">Здесь будет время, проведённое в читалке.</string>
+    <string name="duration_none">0 мин</string>
+    <string name="duration_under_minute">&lt; 1 мин</string>
+    <string name="duration_minutes">%1$d мин</string>
+    <string name="duration_hours">%1$d ч %2$d мин</string>
+    <string name="duration_hours_even">%1$d ч</string>
+</resources>

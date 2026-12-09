@@ -47,7 +47,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val response = container.httpClient.newCall(request).await()
             val (format, size) = response.use {
                 if (!it.isSuccessful) throw DownloadException(
-                    if (it.code == 401 || it.code == 403) "Authentication failed (HTTP ${it.code})" else "HTTP ${it.code}",
+                    if (it.code == 401 || it.code == 403) applicationContext.getString(R.string.download_error_auth, it.code)
+                    else applicationContext.getString(R.string.download_error_http, it.code),
                     retryable = it.code >= 500,
                 )
                 val responseMime = it.header("Content-Type")
@@ -55,7 +56,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val format = FileNames.detectFormat(serverName, book.declaredMime, responseMime, it.request.url.toString())
                 if (format == BookFormat.HTML && MimeTypes.formatOf(book.declaredMime) != BookFormat.HTML) {
                     // Typically a login page or a captcha instead of the book.
-                    throw DownloadException("The server returned a web page instead of the book", retryable = false)
+                    throw DownloadException(applicationContext.getString(R.string.download_error_web_page), retryable = false)
                 }
                 val total = it.body.contentLength()
                 val written = withContext(Dispatchers.IO) {

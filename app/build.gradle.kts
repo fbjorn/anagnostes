@@ -27,6 +27,11 @@ fun versionCodeOf(version: String): Int {
 
 android {
     namespace = "cc.fbjorn.anagnostes"
+
+    // Lets the user pick the app's language in the system settings (Android 13+).
+    androidResources {
+        generateLocaleConfig = true
+    }
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
