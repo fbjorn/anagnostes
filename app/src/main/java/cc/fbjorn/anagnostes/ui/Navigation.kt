@@ -14,8 +14,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,12 +46,15 @@ import cc.fbjorn.anagnostes.ui.catalogs.FeedScreen
 import cc.fbjorn.anagnostes.ui.catalogs.ServerEditScreen
 import cc.fbjorn.anagnostes.ui.catalogs.ServersScreen
 import cc.fbjorn.anagnostes.ui.library.LibraryScreen
+import cc.fbjorn.anagnostes.ui.settings.SettingsScreen
 import cc.fbjorn.anagnostes.ui.stats.StatsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable object LibraryRoute
 
 @Serializable object StatsRoute
+
+@Serializable object SettingsRoute
 
 @Serializable object CatalogsGraph
 
@@ -76,12 +81,13 @@ inline fun <reified VM : ViewModel> appViewModel(key: String? = null, crossinlin
     return viewModel(key = key) { create(container) }
 }
 
-private enum class TopLevel { LIBRARY, CATALOGS, STATS }
+private enum class TopLevel { LIBRARY, CATALOGS, STATS, SETTINGS }
 
 private val NavDestination?.topLevel: TopLevel
     get() = when {
         this?.hierarchy?.any { it.hasRoute(CatalogsGraph::class) } == true -> TopLevel.CATALOGS
         this?.hasRoute(StatsRoute::class) == true -> TopLevel.STATS
+        this?.hasRoute(SettingsRoute::class) == true -> TopLevel.SETTINGS
         else -> TopLevel.LIBRARY
     }
 
@@ -151,6 +157,17 @@ fun AnagnostesRoot() {
                 },
                 label = { Text(stringResource(R.string.tab_stats)) },
             )
+            item(
+                selected = current == TopLevel.SETTINGS,
+                onClick = { navController.navigateTopLevel(SettingsRoute) },
+                icon = {
+                    Icon(
+                        if (current == TopLevel.SETTINGS) Icons.Filled.Settings else Icons.Outlined.Settings,
+                        contentDescription = null,
+                    )
+                },
+                label = { Text(stringResource(R.string.tab_settings)) },
+            )
         },
     ) {
         NavHost(
@@ -168,6 +185,7 @@ fun AnagnostesRoot() {
                 LibraryScreen(onBrowseCatalogs = { navController.navigateTopLevel(CatalogsGraph) })
             }
             composable<StatsRoute> { StatsScreen() }
+            composable<SettingsRoute> { SettingsScreen() }
             navigation<CatalogsGraph>(startDestination = ServersRoute) {
                 composable<ServersRoute> {
                     ServersScreen(

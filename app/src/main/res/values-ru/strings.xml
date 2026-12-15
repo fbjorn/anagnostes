@@ -3,6 +3,15 @@
     <string name="tab_library">Моя полка</string>
     <string name="tab_catalogs">Каталоги</string>
     <string name="tab_stats">Время чтения</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_theme">Тема</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Системная</string>
+    <string name="settings_reader_follows_system">Тема книги по времени суток</string>
+    <string name="settings_reader_follows_system_hint">Когда система переходит на тёмную тему, в книге включается последняя выбранная тёмная тема, а днём — последняя светлая.</string>
+    <string name="settings_reader_follows_system_disabled">Работает с системной темой.</string>
 
     <!-- Common -->
     <string name="back">Назад</string>

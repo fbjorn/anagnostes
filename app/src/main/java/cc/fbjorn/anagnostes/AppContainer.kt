@@ -6,6 +6,7 @@ import cc.fbjorn.anagnostes.data.BookHistory
 import cc.fbjorn.anagnostes.data.BookImporter
 import cc.fbjorn.anagnostes.data.LibraryRepository
 import cc.fbjorn.anagnostes.data.ServerRepository
+import cc.fbjorn.anagnostes.data.AppSettingsStore
 import cc.fbjorn.anagnostes.data.ShelfPrefs
 import cc.fbjorn.anagnostes.data.auth.AuthRegistry
 import cc.fbjorn.anagnostes.data.auth.CredentialCipher
@@ -33,5 +34,6 @@ class AppContainer(context: Context) {
     val importer = BookImporter(context, database.books(), history, bookStorage)
     val readerSettings = ReaderSettingsStore(context)
     val shelfPrefs = ShelfPrefs(context)
+    val appSettings = AppSettingsStore(context)
     val publications = PublicationOpenerHolder(context, bookStorage)
 }

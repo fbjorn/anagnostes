@@ -90,6 +90,22 @@ class ReaderActivity : FragmentActivity() {
     /** Whether the navigator was laid out as a two-page spread (see [wantsTwoColumns]). */
     private var twoColumns = false
 
+    /** Whether the system is in dark mode, as last seen. */
+    private var systemNight = false
+
+    private val Configuration.isNight: Boolean
+        get() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    /**
+     * Day and night reading (Settings → Reading theme by time of day): on opening a book and when the
+     * system turns dark or light, the last dark or light preset goes on. Picking another one by hand
+     * in between is left alone until the next switch.
+     */
+    private fun followSystemNight() {
+        val container = (application as AnagnostesApp).container
+        if (container.appSettings.settings.value.readerFollowsSystemActive) container.readerSettings.matchDayNight(systemNight)
+    }
+
     private val insetsController: WindowInsetsControllerCompat
         get() = WindowCompat.getInsetsController(window, window.decorView)
 
@@ -98,6 +114,8 @@ class ReaderActivity : FragmentActivity() {
         // The navigator fragment can't be restored by the system: it needs the opened publication.
         // Always start from scratch; the reading position is in the view model or the database.
         super.onCreate(null)
+        systemNight = resources.configuration.isNight
+        followSystemNight()
 
         root = BrightnessSwipeLayout(this).apply {
             isGestureEnabled = {
@@ -209,6 +227,10 @@ class ReaderActivity : FragmentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (newConfig.isNight != systemNight) {
+            systemNight = newConfig.isNight
+            followSystemNight()
+        }
         // The column layout is fixed when the navigator is created (Readium CSS properties), so
         // rebuild it at the current position when folding/unfolding or rotating changes it.
         val session = (vm.state.value as? ReaderState.Ready)?.session ?: return

@@ -1,0 +1,102 @@
+package cc.fbjorn.anagnostes.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cc.fbjorn.anagnostes.AnagnostesApp
+import cc.fbjorn.anagnostes.R
+import cc.fbjorn.anagnostes.data.ThemeMode
+
+private val THEME_NAMES = listOf(
+    ThemeMode.LIGHT to R.string.theme_light,
+    ThemeMode.DARK to R.string.theme_dark,
+    ThemeMode.SYSTEM to R.string.theme_system,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen() {
+    val store = (LocalContext.current.applicationContext as AnagnostesApp).container.appSettings
+    val settings by store.settings.collectAsStateWithLifecycle()
+
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) }) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+                .widthIn(max = 640.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                THEME_NAMES.forEachIndexed { i, (mode, name) ->
+                    SegmentedButton(
+                        selected = settings.themeMode == mode,
+                        onClick = { store.update { it.copy(themeMode = mode) } },
+                        shape = SegmentedButtonDefaults.itemShape(i, THEME_NAMES.size),
+                    ) { Text(stringResource(name)) }
+                }
+            }
+
+            // Only means something while the app follows the system's day and night.
+            val enabled = settings.themeMode == ThemeMode.SYSTEM
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = settings.readerFollowsSystem,
+                        enabled = enabled,
+                        role = Role.Switch,
+                        onValueChange = { v -> store.update { it.copy(readerFollowsSystem = v) } },
+                    )
+                    .padding(vertical = 8.dp)
+                    .alpha(if (enabled) 1f else 0.38f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_reader_follows_system), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(
+                            if (enabled) R.string.settings_reader_follows_system_hint
+                            else R.string.settings_reader_follows_system_disabled,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                Switch(checked = settings.readerFollowsSystem, onCheckedChange = null, enabled = enabled)
+            }
+        }
+    }
+}

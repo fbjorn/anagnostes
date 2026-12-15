@@ -24,6 +24,9 @@ data class ReaderSettings(
     val brightness: Float = BrightnessSwipeLayout.SYSTEM,
     /** A faint paper-like grain over the page, whatever the colours ([PaperTextureView]). */
     val paperTexture: Boolean = false,
+    /** The light and the dark preset last chosen, to switch back to between day and night. */
+    val lastLight: ReaderColors = ReaderColors.LIGHT,
+    val lastDark: ReaderColors = ReaderColors.DARK,
 ) {
     val colors: ReaderColors get() = ReaderColors.of(epub)
 }
@@ -62,7 +65,11 @@ class ReaderSettingsStore(context: Context) {
     val settings: StateFlow<ReaderSettings> = _settings.asStateFlow()
 
     fun update(transform: (ReaderSettings) -> ReaderSettings) {
-        val new = transform(_settings.value)
+        val new = transform(_settings.value).let { s ->
+            // Whatever preset is on now is the one to come back to at this time of day.
+            val c = s.colors
+            if (c.isDark) s.copy(lastDark = c) else s.copy(lastLight = c)
+        }
         _settings.value = new
         prefs.edit {
             putString(KEY_EPUB, serializer.serialize(new.epub))
@@ -70,10 +77,20 @@ class ReaderSettingsStore(context: Context) {
             putBoolean(KEY_BRIGHTNESS_SWIPE, new.brightnessSwipe)
             putFloat(KEY_BRIGHTNESS, new.brightness)
             putBoolean(KEY_PAPER_TEXTURE, new.paperTexture)
+            putString(KEY_LAST_LIGHT, new.lastLight.name)
+            putString(KEY_LAST_DARK, new.lastDark.name)
         }
     }
 
     fun reset() = update { ReaderSettings() }
+
+    /** Puts on the last light or dark preset ([ReaderSettings.lastLight], [ReaderSettings.lastDark]) unless one is on already. */
+    fun matchDayNight(dark: Boolean) {
+        val current = _settings.value
+        if (current.colors.isDark == dark) return
+        val target = if (dark) current.lastDark else current.lastLight
+        update { it.copy(epub = target.applyTo(it.epub)) }
+    }
 
     private fun load(): ReaderSettings {
         val epub = prefs.getString(KEY_EPUB, null)
@@ -85,8 +102,16 @@ class ReaderSettingsStore(context: Context) {
             brightnessSwipe = prefs.getBoolean(KEY_BRIGHTNESS_SWIPE, true),
             brightness = prefs.getFloat(KEY_BRIGHTNESS, BrightnessSwipeLayout.SYSTEM),
             paperTexture = prefs.getBoolean(KEY_PAPER_TEXTURE, false),
-        )
+            lastLight = colorsOf(prefs.getString(KEY_LAST_LIGHT, null))?.takeIf { !it.isDark } ?: ReaderColors.LIGHT,
+            lastDark = colorsOf(prefs.getString(KEY_LAST_DARK, null))?.takeIf { it.isDark } ?: ReaderColors.DARK,
+        ).let { s ->
+            // The preset in use is the last one of its kind (also for settings saved before these were kept).
+            val c = s.colors
+            if (c.isDark) s.copy(lastDark = c) else s.copy(lastLight = c)
+        }
     }
+
+    private fun colorsOf(name: String?): ReaderColors? = name?.let { runCatching { ReaderColors.valueOf(it) }.getOrNull() }
 
     private companion object {
         const val KEY_EPUB = "epub_preferences"
@@ -94,5 +119,7 @@ class ReaderSettingsStore(context: Context) {
         const val KEY_BRIGHTNESS_SWIPE = "brightness_swipe"
         const val KEY_BRIGHTNESS = "brightness"
         const val KEY_PAPER_TEXTURE = "paper_texture"
+        const val KEY_LAST_LIGHT = "last_light_colors"
+        const val KEY_LAST_DARK = "last_dark_colors"
     }
 }

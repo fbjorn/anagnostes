@@ -1,13 +1,20 @@
 package cc.fbjorn.anagnostes
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cc.fbjorn.anagnostes.data.ThemeMode
 import cc.fbjorn.anagnostes.ui.AnagnostesRoot
 import cc.fbjorn.anagnostes.ui.theme.AnagnostesTheme
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +27,26 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Not on recreation: the intent was already handled.
         if (savedInstanceState == null) handleIncomingBooks(intent)
+        val appSettings = (application as AnagnostesApp).container.appSettings
         setContent {
-            AnagnostesTheme {
+            val settings by appSettings.settings.collectAsStateWithLifecycle()
+            val dark = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // Bar icons follow the chosen theme, not the system's.
+            DisposableEffect(dark) {
+                // Same scrims as enableEdgeToEdge's defaults (seen with three-button navigation).
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        Color.argb(0xe6, 0xFF, 0xFF, 0xFF), Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+                    ) { dark },
+                )
+                onDispose {}
+            }
+            AnagnostesTheme(darkTheme = dark) {
                 AnagnostesRoot()
             }
         }
