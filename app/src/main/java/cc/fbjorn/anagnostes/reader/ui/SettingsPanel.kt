@@ -64,7 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.reader.BundledFont
 import cc.fbjorn.anagnostes.reader.ReaderColors
-import cc.fbjorn.anagnostes.reader.ReaderViewModel
+import cc.fbjorn.anagnostes.reader.ReaderSettingsStore
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.navigator.preferences.TextAlign
@@ -115,11 +115,11 @@ private val COLOR_NAMES = mapOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsPanel(vm: ReaderViewModel, onDismiss: () -> Unit) {
-    val settings by vm.settings.collectAsStateWithLifecycle()
+fun SettingsPanel(store: ReaderSettingsStore, onDismiss: () -> Unit) {
+    val settings by store.settings.collectAsStateWithLifecycle()
     val prefs = settings.epub
 
-    fun edit(transform: (EpubPreferences) -> EpubPreferences) = vm.updateSettings { it.copy(epub = transform(it.epub)) }
+    fun edit(transform: (EpubPreferences) -> EpubPreferences) = store.update { it.copy(epub = transform(it.epub)) }
 
     // Readium ignores these unless the publisher's styles are off, so changing one turns them off.
     fun editStyle(transform: (EpubPreferences) -> EpubPreferences) = edit { transform(it).copy(publisherStyles = false) }
@@ -171,7 +171,7 @@ fun SettingsPanel(vm: ReaderViewModel, onDismiss: () -> Unit) {
                         label = stringResource(R.string.reader_paper_texture),
                         description = stringResource(R.string.reader_paper_texture_hint),
                         checked = settings.paperTexture,
-                        onChange = { v -> vm.updateSettings { it.copy(paperTexture = v) } },
+                        onChange = { v -> store.update { it.copy(paperTexture = v) } },
                     )
 
                     // Font size
@@ -301,16 +301,16 @@ fun SettingsPanel(vm: ReaderViewModel, onDismiss: () -> Unit) {
                     SwitchSetting(
                         label = stringResource(R.string.reader_keep_screen_on),
                         checked = settings.keepScreenOn,
-                        onChange = { v -> vm.updateSettings { it.copy(keepScreenOn = v) } },
+                        onChange = { v -> store.update { it.copy(keepScreenOn = v) } },
                     )
                     SwitchSetting(
                         label = stringResource(R.string.reader_brightness_swipe),
                         description = stringResource(R.string.reader_brightness_swipe_hint),
                         checked = settings.brightnessSwipe,
-                        onChange = { v -> vm.updateSettings { it.copy(brightnessSwipe = v) } },
+                        onChange = { v -> store.update { it.copy(brightnessSwipe = v) } },
                     )
 
-                    TextButton(onClick = vm::resetSettings, modifier = Modifier.align(Alignment.End)) {
+                    TextButton(onClick = store::reset, modifier = Modifier.align(Alignment.End)) {
                         Text(stringResource(R.string.reader_reset_settings))
                     }
                 }

@@ -14,6 +14,8 @@
     <string name="settings_reader_follows_system_disabled">Работает с системной темой.</string>
     <string name="settings_shelf_columns">Книг в ряду на полке</string>
     <string name="settings_shelf_columns_hint">На телефоне. На широком экране таких же книг помещается больше.</string>
+    <string name="settings_reading">Настройки чтения</string>
+    <string name="settings_reading_hint">Шрифт, цвета, поля — с образцом страницы</string>
 
     <!-- Common -->
     <string name="back">Назад</string>

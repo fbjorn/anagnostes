@@ -161,7 +161,7 @@ private fun ReadyOverlay(
         }
 
         if (panel == Panel.SETTINGS) {
-            SettingsPanel(vm, onDismiss = { vm.showPanel(Panel.NONE) })
+            SettingsPanel(vm.settingsStore, onDismiss = { vm.showPanel(Panel.NONE) })
         }
 
         AnimatedVisibility(visible = panel == Panel.CONTENTS, enter = fadeIn(), exit = fadeOut()) {

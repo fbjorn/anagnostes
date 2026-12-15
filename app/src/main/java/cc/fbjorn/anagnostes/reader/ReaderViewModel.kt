@@ -101,7 +101,8 @@ class ReaderViewModel(
     readingSessions: ReadingSessionDao,
     private val inlineHeadings: InlineHeadingsStore,
     private val opener: PublicationOpenerHolder,
-    private val settingsStore: ReaderSettingsStore,
+    /** Shared by every book; the settings panel edits it directly. */
+    val settingsStore: ReaderSettingsStore,
     private val appScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -370,9 +371,6 @@ class ReaderViewModel(
 
     // --- Settings -----------------------------------------------------------------------------
 
-    fun updateSettings(transform: (ReaderSettings) -> ReaderSettings) = settingsStore.update(transform)
-
-    fun resetSettings() = settingsStore.reset()
 
     private val _brightnessDrag = MutableStateFlow<Float?>(null)
     /** Brightness being set by an edge swipe right now, shown in an indicator; null when not swiping. */
@@ -385,7 +383,7 @@ class ReaderViewModel(
         } else {
             val last = _brightnessDrag.value ?: return
             _brightnessDrag.value = null
-            updateSettings { it.copy(brightness = last) }
+            settingsStore.update { it.copy(brightness = last) }
         }
     }
 

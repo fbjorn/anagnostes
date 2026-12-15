@@ -16,6 +16,8 @@
     <string name="settings_reader_follows_system_disabled">Works with the System theme.</string>
     <string name="settings_shelf_columns">Books in a row on the shelf</string>
     <string name="settings_shelf_columns_hint">On a phone. Wider screens fit more books of the same size.</string>
+    <string name="settings_reading">Reading settings</string>
+    <string name="settings_reading_hint">Fonts, colours, margins: see how a page looks</string>
 
     <!-- Common -->
     <string name="back">Back</string>

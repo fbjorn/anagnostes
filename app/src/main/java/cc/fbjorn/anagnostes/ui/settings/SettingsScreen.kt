@@ -11,7 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.AnagnostesApp
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.ThemeMode
+import cc.fbjorn.anagnostes.reader.ReaderPreviewActivity
 
 private val THEME_NAMES = listOf(
     ThemeMode.LIGHT to R.string.theme_light,
@@ -97,6 +103,29 @@ fun SettingsScreen() {
                 }
                 Spacer(Modifier.width(16.dp))
                 Switch(checked = settings.readerFollowsSystem, onCheckedChange = null, enabled = enabled)
+            }
+
+            Spacer(Modifier.height(8.dp))
+            // The same panel as in a book, over sample text.
+            val context = LocalContext.current
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { context.startActivity(ReaderPreviewActivity.intent(context)) }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.FormatSize, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_reading), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(R.string.settings_reading_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             Spacer(Modifier.height(8.dp))

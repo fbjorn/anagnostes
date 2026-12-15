@@ -83,7 +83,8 @@ class PublicationOpenerHolder(context: Context, private val storage: BookStorage
         }
     }
 
-    private suspend fun open(file: File): Result<Publication> {
+    /** Opens an EPUB file as it is, e.g. the settings preview's [SampleBook]. */
+    suspend fun open(file: File): Result<Publication> {
         val asset = assetRetriever.retrieve(file)
             .getOrElse { return Result.failure(ReaderOpenException(it.message)) }
         val publication = opener.open(asset, allowUserInteraction = false, onCreatePublication = onCreatePublication)
