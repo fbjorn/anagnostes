@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Visibility
@@ -195,12 +198,26 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                         }
                     },
                     actions = {
-                        IconButton(onClick = { vm.setHideFinished(!hideFinished) }) {
-                            if (hideFinished) Icon(Icons.Outlined.VisibilityOff, stringResource(R.string.shelf_show_finished))
-                            else Icon(Icons.Outlined.Visibility, stringResource(R.string.shelf_hide_finished))
-                        }
                         IconButton(onClick = { picker.launch(BOOK_PICKER_TYPES) }) {
                             Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
+                        }
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(if (hideFinished) R.string.shelf_show_finished else R.string.shelf_hide_finished)) },
+                                    leadingIcon = {
+                                        Icon(if (hideFinished) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null)
+                                    },
+                                    onClick = {
+                                        menu = false
+                                        vm.setHideFinished(!hideFinished)
+                                    },
+                                )
+                            }
                         }
                     },
                 )
