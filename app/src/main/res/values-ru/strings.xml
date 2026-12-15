@@ -72,6 +72,7 @@
     <string name="select_book">Выберите книгу, чтобы увидеть подробности</string>
     <string name="formats">Скачать</string>
     <string name="format_not_supported">%1$s пока не поддерживается</string>
+    <string name="no_readable_formats">Книга есть только в форматах, которые приложение не открывает: %1$s. Скачивать можно книги EPUB и FB2.</string>
     <string name="download">Скачать</string>
     <string name="downloading">Скачивание…</string>
     <string name="in_library">На полке</string>

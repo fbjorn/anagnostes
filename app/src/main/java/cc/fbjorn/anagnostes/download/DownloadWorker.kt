@@ -17,6 +17,7 @@ import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookState
 import cc.fbjorn.anagnostes.data.net.await
+import cc.fbjorn.anagnostes.formats.BookFiles
 import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.opds.MimeTypes
 import kotlinx.coroutines.CancellationException
@@ -85,7 +86,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
 
             val finished = withContext(Dispatchers.IO) {
-                BookFinalizer(storage).finalize(temp, book, format, preferFileMetadata = false).copy(fileSize = size)
+                // The content has the last word: catalogs label FB2.ZIP as plain ZIP, FB2 as FB2.ZIP and so on.
+                val actual = BookFiles.detect(temp).takeIf { it.supported } ?: format
+                BookFinalizer(storage).finalize(temp, book, actual, preferFileMetadata = false).copy(fileSize = size)
             }
             val hash = finished.contentHash
             val existing = hash?.let { dao.findOtherByHash(it, bookId) }

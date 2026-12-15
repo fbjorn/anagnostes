@@ -83,21 +83,25 @@ fun EntryDetails(
             }
         }
 
-        if (entry.acquisitionLinks.isNotEmpty()) {
+        // Only formats the reader opens get a download button; the others aren't shown at all.
+        val readable = entry.readableAcquisitionLinks
+        if (readable.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.formats), style = MaterialTheme.typography.titleSmall)
-                // Supported formats first, EPUB before FB2.
-                entry.acquisitionLinks.sortedBy { link ->
-                    val format = MimeTypes.formatOf(link.effectiveType)
-                    when {
-                        format == BookFormat.EPUB -> 0
-                        format.supported -> 1
-                        else -> 2
-                    }
-                }.forEach { link ->
+                // EPUB before FB2.
+                readable.sortedBy { if (MimeTypes.formatOf(it) == BookFormat.EPUB) 0 else 1 }.forEach { link ->
                     AcquisitionRow(link, libraryState[link.href], onDownload = { onDownload(link) }, onRetry = onRetry)
                 }
             }
+        } else if (entry.acquisitionLinks.isNotEmpty()) {
+            val others = entry.acquisitionLinks.map { link ->
+                MimeTypes.formatOf(link).let { if (it == BookFormat.UNKNOWN) link.title ?: it.label else it.label }
+            }.distinct().joinToString(", ")
+            Text(
+                stringResource(R.string.no_readable_formats, others),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         if (entry.categories.isNotEmpty()) {
@@ -129,20 +133,9 @@ fun EntryDetails(
 @Composable
 private fun AcquisitionRow(link: OpdsLink, book: LibraryBook?, onDownload: () -> Unit, onRetry: (Long) -> Unit) {
     val context = LocalContext.current
-    val format = MimeTypes.formatOf(link.effectiveType)
-    // Unknown types: the link title or the raw media type says more than "FILE".
-    val label = if (format == BookFormat.UNKNOWN) link.title ?: MimeTypes.normalize(link.effectiveType) ?: format.label else format.label
+    val format = MimeTypes.formatOf(link)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (!format.supported) {
-                Text(
-                    stringResource(R.string.format_not_supported, label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        Text(format.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         when {
             link.rel !in directRels -> OutlinedButton(onClick = {
                 try {

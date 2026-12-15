@@ -71,6 +71,37 @@ object MimeTypes {
         return BookFormat.entries.firstOrNull { it.extension == ext } ?: BookFormat.UNKNOWN
     }
 
+    /**
+     * The format of the file an acquisition link gives. The media type decides, except when it is
+     * vague (`application/zip`, `application/octet-stream`, none): catalogs often serve FB2.ZIP that
+     * way, so the link's file name (`…/book.fb2.zip`, `…/fb2`) and title (`fb2.zip`) are checked too.
+     */
+    fun formatOf(link: OpdsLink): BookFormat {
+        val byType = formatOf(link.effectiveType)
+        if (byType != BookFormat.UNKNOWN && byType != BookFormat.ZIP) return byType
+        val zipped = byType == BookFormat.ZIP
+        val path = link.href.substringBefore('#').substringBefore('?').trimEnd('/').substringAfterLast('/')
+        // The leading dot makes a bare `fb2` or `fb2.zip` path segment (Flibusta-style `/b/123/fb2`) a name too.
+        val byName = formatOfFileName(".$path").takeIf { it != BookFormat.UNKNOWN && it != BookFormat.ZIP }
+            ?: formatOfTitle(link.title)
+        return when {
+            byName == null || byName == BookFormat.UNKNOWN -> byType
+            // A zip download of an FB2 is an FB2.ZIP.
+            zipped && byName == BookFormat.FB2 -> BookFormat.FB2_ZIP
+            else -> byName
+        }
+    }
+
+    private fun formatOfTitle(title: String?): BookFormat? {
+        val words = title?.lowercase()?.split(Regex("[^a-z0-9.]+"))?.map { it.trim('.') } ?: return null
+        return when {
+            words.any { it == "fb2.zip" || it == "fb2zip" } -> BookFormat.FB2_ZIP
+            "fb2" in words -> if ("zip" in words) BookFormat.FB2_ZIP else BookFormat.FB2
+            "epub" in words -> BookFormat.EPUB
+            else -> null
+        }
+    }
+
     /** A media type for the format that other apps are likely to understand (for sharing). */
     fun mimeOf(format: BookFormat): String = canonicalMime[format] ?: "application/octet-stream"
 }

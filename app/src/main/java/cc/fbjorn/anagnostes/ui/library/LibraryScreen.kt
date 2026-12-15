@@ -5,12 +5,14 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.RemoveDone
 import cc.fbjorn.anagnostes.data.ShelfPrefs
+import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.ui.stats.readingTimeText
 import kotlinx.coroutines.flow.combine
 import java.text.DateFormat
@@ -349,7 +351,26 @@ private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit,
                     Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Outlined.ErrorOutline, null, tint = Color.White, modifier = Modifier.size(36.dp)) }
-                BookState.READY -> if (book.lastReadAt != null) {
+                BookState.READY -> if (book.isUnsupported) {
+                    // Can't be read here: a faded cover with a "no" sign and the format in the error colour.
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)))
+                    Icon(
+                        Icons.Outlined.Block,
+                        stringResource(R.string.format_not_supported, book.formatLabel),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center).size(36.dp),
+                    )
+                    Text(
+                        book.formatLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                    )
+                } else if (book.lastReadAt != null) {
                     // Reading progress along the bottom of the cover.
                     LinearProgressIndicator(
                         progress = { book.progression },
@@ -470,6 +491,12 @@ private fun BookDetails(
                 }
             }
             BookState.READY -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (book.isUnsupported) {
+                    Text(
+                        stringResource(R.string.format_not_supported, book.formatLabel),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 val finishedAt = book.finishedAt
                 if (book.lastReadAt != null || finishedAt != null) {
                     if (finishedAt == null) LinearProgressIndicator(progress = { book.progression }, modifier = Modifier.fillMaxWidth())
@@ -525,3 +552,7 @@ private fun BookDetails(
         }
     }
 }
+
+/** "PDF", "MOBI"…: the format's name for a shelf book. */
+private val BookEntity.formatLabel: String
+    get() = format?.let { f -> runCatching { BookFormat.valueOf(f).label }.getOrDefault(f) } ?: BookFormat.UNKNOWN.label

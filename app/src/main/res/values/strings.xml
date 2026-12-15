@@ -74,6 +74,7 @@
     <string name="select_book">Select a book to see its details</string>
     <string name="formats">Download</string>
     <string name="format_not_supported">%1$s is not supported yet</string>
+    <string name="no_readable_formats">This book is only available in formats the app can’t open: %1$s. Only EPUB and FB2 books can be downloaded.</string>
     <string name="download">Download</string>
     <string name="downloading">Downloading…</string>
     <string name="in_library">On your shelf</string>

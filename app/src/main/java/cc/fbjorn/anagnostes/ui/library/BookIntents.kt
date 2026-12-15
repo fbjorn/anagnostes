@@ -39,6 +39,10 @@ val BookEntity.isReadable: Boolean
     get() = state == BookState.READY && filePath != null &&
         format?.let { runCatching { BookFormat.valueOf(it) }.getOrNull() }?.supported == true
 
+/** On the shelf, but in a format the reader doesn't open (added before catalogs offered only EPUB and FB2). */
+val BookEntity.isUnsupported: Boolean
+    get() = state == BookState.READY && format?.let { runCatching { BookFormat.valueOf(it) }.getOrNull() }?.supported != true
+
 fun openReader(context: Context, book: BookEntity) {
     if (book.filePath?.let(::File)?.exists() != true) {
         Toast.makeText(context, R.string.file_missing, Toast.LENGTH_SHORT).show()

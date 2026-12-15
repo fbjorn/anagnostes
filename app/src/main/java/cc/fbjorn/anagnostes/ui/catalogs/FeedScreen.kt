@@ -491,7 +491,7 @@ private fun LoadingMoreRow(startedAt: Long) {
 private fun EntryRow(entry: OpdsEntry, inLibrary: Boolean, selected: Boolean, onClick: () -> Unit) {
     val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     if (entry.isPublication) {
-        val formats = entry.acquisitionLinks.map { MimeTypes.formatOf(it.effectiveType).label }.distinct().joinToString(" · ")
+        val formats = entry.readableAcquisitionLinks.map { MimeTypes.formatOf(it).label }.distinct().joinToString(" · ")
         ListItem(
             modifier = Modifier.clickable(onClick = onClick),
             colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = container),

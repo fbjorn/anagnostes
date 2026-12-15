@@ -84,6 +84,9 @@ data class OpdsEntry(
 ) {
     val acquisitionLinks: List<OpdsLink> get() = links.filter { it.isAcquisition }
 
+    /** Acquisitions in formats the app can read (EPUB, FB2, FB2.ZIP): the only ones offered for download. */
+    val readableAcquisitionLinks: List<OpdsLink> get() = acquisitionLinks.filter { MimeTypes.formatOf(it).supported }
+
     /** An entry is a book (publication) when it offers at least one acquisition link. */
     val isPublication: Boolean get() = acquisitionLinks.isNotEmpty()
 
