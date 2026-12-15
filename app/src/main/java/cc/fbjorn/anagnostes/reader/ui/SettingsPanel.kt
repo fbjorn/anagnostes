@@ -248,7 +248,9 @@ fun SettingsPanel(store: ReaderSettingsStore, onDismiss: () -> Unit) {
                             TextAlign.START to R.string.reader_align_start,
                             TextAlign.JUSTIFY to R.string.reader_align_justify,
                         )
-                        SingleChoiceSegmentedButtonRow {
+                        // Full width: by default the row is only as wide as its longest word, so a
+                        // two-word label wraps inside its segment even with room to spare.
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             options.forEachIndexed { i, (align, label) ->
                                 SegmentedButton(
                                     selected = prefs.textAlign == align,
@@ -265,7 +267,9 @@ fun SettingsPanel(store: ReaderSettingsStore, onDismiss: () -> Unit) {
                     // Paged / scrolling
                     LabeledRow(stringResource(R.string.reader_layout)) {
                         val scroll = prefs.scroll == true
-                        SingleChoiceSegmentedButtonRow {
+                        // Full width: by default the row is only as wide as its longest word, so a
+                        // two-word label wraps inside its segment even with room to spare.
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             SegmentedButton(
                                 selected = !scroll,
                                 onClick = { edit { it.copy(scroll = false) } },

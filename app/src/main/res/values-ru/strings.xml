@@ -186,7 +186,7 @@
     <string name="reader_paragraph_indent">Абзацный отступ</string>
     <string name="reader_alignment">Выравнивание</string>
     <string name="reader_align_original">Как в книге</string>
-    <string name="reader_align_start">По левому краю</string>
+    <string name="reader_align_start">Слева</string>
     <string name="reader_align_justify">По ширине</string>
     <string name="reader_layout">Листание</string>
     <string name="reader_layout_paged">Страницы</string>
