@@ -209,14 +209,6 @@ fun SettingsPanel(store: ReaderSettingsStore, onDismiss: () -> Unit) {
                     }
 
                     SliderSetting(
-                        label = stringResource(R.string.reader_font_weight),
-                        value = prefs.fontWeight ?: 1.0,
-                        range = 0.5..2.0,
-                        step = 0.25,
-                        display = { "${(it * 100).roundToInt()}%" },
-                        onChange = { v -> edit { it.copy(fontWeight = v) } },
-                    )
-                    SliderSetting(
                         label = stringResource(R.string.reader_margins),
                         value = prefs.pageMargins ?: 1.0,
                         range = 0.0..4.0,
@@ -287,6 +279,15 @@ fun SettingsPanel(store: ReaderSettingsStore, onDismiss: () -> Unit) {
                         }
                     }
 
+                    // Rarely needed, so below the main settings.
+                    SliderSetting(
+                        label = stringResource(R.string.reader_font_weight),
+                        value = prefs.fontWeight ?: 1.0,
+                        range = 0.5..2.0,
+                        step = 0.25,
+                        display = { "${(it * 100).roundToInt()}%" },
+                        onChange = { v -> edit { it.copy(fontWeight = v) } },
+                    )
                     SwitchSetting(
                         label = stringResource(R.string.reader_hyphenation),
                         checked = prefs.hyphens == true,
