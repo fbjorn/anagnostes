@@ -69,7 +69,6 @@ import cc.fbjorn.anagnostes.reader.ReaderState
 import cc.fbjorn.anagnostes.reader.ReaderViewModel
 import cc.fbjorn.anagnostes.reader.ReadingPosition
 import cc.fbjorn.anagnostes.ui.components.MessagePane
-import cc.fbjorn.anagnostes.ui.theme.AnagnostesTheme
 import kotlin.math.roundToInt
 
 /** Everything drawn over Readium's navigator. */
@@ -80,8 +79,8 @@ fun ReaderScreen(vm: ReaderViewModel, onClose: () -> Unit) {
     val panel by vm.panel.collectAsStateWithLifecycle()
     val colors = settings.colors
 
-    // Menus follow the reading theme: dark pages get dark menus.
-    AnagnostesTheme(darkTheme = colors.isDark) {
+    // Menus take their colours from the reading theme (ReaderTheme), not the system palette.
+    ReaderTheme(colors) {
         BackHandler(enabled = panel != Panel.NONE) { vm.back() }
 
         when (val s = state) {

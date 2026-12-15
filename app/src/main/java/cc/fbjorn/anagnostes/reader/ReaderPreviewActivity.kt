@@ -44,8 +44,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cc.fbjorn.anagnostes.AnagnostesApp
 import cc.fbjorn.anagnostes.R
+import cc.fbjorn.anagnostes.reader.ui.ReaderTheme
 import cc.fbjorn.anagnostes.reader.ui.SettingsPanel
-import cc.fbjorn.anagnostes.ui.theme.AnagnostesTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
@@ -91,7 +91,7 @@ class ReaderPreviewActivity : FragmentActivity() {
                     val settings by store.settings.collectAsStateWithLifecycle()
                     val shown by panelShown.collectAsStateWithLifecycle()
                     val colors = settings.colors
-                    AnagnostesTheme(darkTheme = colors.isDark) {
+                    ReaderTheme(colors) {
                         BackHandler(enabled = shown) { panelShown.value = false }
                         Box(Modifier.fillMaxSize()) {
                             // The bar over the panel's scrim, so "back" can be tapped while the panel is open.
