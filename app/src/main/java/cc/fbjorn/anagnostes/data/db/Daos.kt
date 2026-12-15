@@ -81,12 +81,12 @@ interface BookDao {
     suspend fun delete(book: BookEntity)
 }
 
-/** What the home-screen widget shows. */
-data class LastBook(val id: Long, val title: String, val authors: String, val coverPath: String?)
+/** What the home-screen widget and the shelf's "Continue" bar show. */
+data class LastBook(val id: Long, val title: String, val authors: String, val coverPath: String?, val progression: Float)
 
 /** The most recently opened book the reader can open. */
 private const val LAST_BOOK_QUERY =
-    "SELECT id, title, authors, coverPath FROM books " +
+    "SELECT id, title, authors, coverPath, progression FROM books " +
         "WHERE state = 'READY' AND format IN ('EPUB', 'FB2', 'FB2_ZIP') AND filePath IS NOT NULL AND lastReadAt IS NOT NULL " +
         "ORDER BY lastReadAt DESC LIMIT 1"
 

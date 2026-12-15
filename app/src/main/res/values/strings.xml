@@ -96,7 +96,6 @@
     <string name="library_empty">Your shelf is empty</string>
     <string name="library_empty_hint">Books you download from catalogs appear here.</string>
     <string name="browse_catalogs">Browse catalogs</string>
-    <string name="open_with">Open with…</string>
     <string name="share">Share</string>
     <string name="cancel_download">Cancel download</string>
     <string name="download_failed">Download failed: %1$s</string>
@@ -219,6 +218,8 @@
     <!-- Shelf: read books -->
     <string name="shelf_hide_finished">Hide read books</string>
     <string name="shelf_show_finished">Show read books</string>
+    <string name="continue_reading">Continue reading</string>
+    <string name="close">Close</string>
     <string name="shelf_all_finished">Every book here is read</string>
     <string name="shelf_all_finished_hint">Read books are hidden from the shelf.</string>
     <string name="book_finished">Read</string>

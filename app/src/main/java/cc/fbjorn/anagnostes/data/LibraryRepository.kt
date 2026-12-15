@@ -44,6 +44,9 @@ class LibraryRepository(
             }
         }
 
+    /** The book to continue: the one read last, as on the home-screen widget. */
+    fun observeLastBook() = dao.observeLastBook()
+
     fun observeBooks(): Flow<List<LibraryBook>> =
         combine(dao.observeAll(), progress) { books, progress ->
             books.map { LibraryBook(it, progress[it.id]) }

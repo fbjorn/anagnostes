@@ -2,6 +2,17 @@ package cc.fbjorn.anagnostes.ui.library
 
 import android.text.format.Formatter
 import android.net.Uri
+import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Surface
+import androidx.lifecycle.viewmodel.compose.viewModel
+import cc.fbjorn.anagnostes.data.db.LastBook
+import cc.fbjorn.anagnostes.reader.ReaderActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.Add
@@ -18,6 +29,7 @@ import cc.fbjorn.anagnostes.data.ShelfPrefs
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.ui.stats.readingTimeText
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.text.DateFormat
 import java.util.Date
 import androidx.compose.material3.SnackbarHost
@@ -29,7 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +66,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Refresh
@@ -114,6 +125,11 @@ import kotlin.math.roundToInt
 /** Any file: providers label FB2 books as octet-stream, zip or XML. The importer checks the content. */
 private val BOOK_PICKER_TYPES = arrayOf("*/*")
 
+/** Whether the "Continue" bar was closed; scoped to the activity, so it shows again when the app is reopened. */
+class ContinueBarState : ViewModel() {
+    var dismissed by mutableStateOf(false)
+}
+
 /** What the shelf shows: [books] after filtering, [hiddenFinished] read books left out. */
 data class Shelf(val books: List<LibraryBook>, val hiddenFinished: Int)
 
@@ -133,6 +149,9 @@ class LibraryViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setHideFinished(hide: Boolean) = shelfPrefs.setHideFinished(hide)
+
+    val lastBook = library.observeLastBook().distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setFinished(id: Long, finished: Boolean) { viewModelScope.launch { library.setFinished(id, finished) } }
 
@@ -184,6 +203,11 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     /** Book whose reading time is about to be reset, with that time (for the confirmation). */
     var toResetTime by remember { mutableStateOf<Pair<LibraryBook, Long>?>(null) }
     val context = LocalContext.current
+    // Closing the bar lasts while the app is open: the state lives as long as the activity.
+    val continueState = viewModel<ContinueBarState>(viewModelStoreOwner = context as ComponentActivity)
+    val lastBook by vm.lastBook.collectAsStateWithLifecycle()
+    // Not over an open book page on a phone (the detail pane covers the shelf then).
+    val continueBook = lastBook.takeIf { !continueState.dismissed && !navigator.canNavigateBack() }
     val appSettings = (context.applicationContext as cc.fbjorn.anagnostes.AnagnostesApp).container.appSettings
     val shelfColumns = appSettings.settings.collectAsStateWithLifecycle().value.shelfColumns
 
@@ -260,7 +284,8 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                         AnimatedPane {
                             LazyVerticalGrid(
                                 columns = ShelfCells(shelfColumns),
-                                contentPadding = PaddingValues(16.dp),
+                                // Room under the Continue bar for the last row.
+                                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (continueBook != null) 104.dp else 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(20.dp),
                                 modifier = Modifier.fillMaxSize(),
@@ -270,9 +295,8 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                                     ShelfItem(
                                         item = item,
                                         selected = navigator.currentDestination?.contentKey == item.id,
-                                        // Ready books open in the reader; the rest (and long presses) show details.
-                                        onClick = { if (item.book.isReadable) openReader(context, item.book) else showDetails() },
-                                        onLongClick = { showDetails() },
+                                        // A tap shows the book's page; reading starts from there or from the Continue bar.
+                                        onClick = { showDetails() },
                                     )
                                 }
                             }
@@ -296,6 +320,20 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                             }
                         }
                     },
+                )
+            }
+            AnimatedVisibility(
+                visible = continueBook != null,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                // Keeps the last book on screen while sliding away.
+                val book = remember { mutableStateOf<LastBook?>(null) }.apply { continueBook?.let { value = it } }.value
+                if (book != null) ContinueBar(
+                    book,
+                    onOpen = { context.startActivity(ReaderActivity.intent(context, book.id)) },
+                    onDismiss = { continueState.dismissed = true },
                 )
             }
         }
@@ -334,13 +372,13 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
 }
 
 @Composable
-private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit) {
     val book = item.book
     Column(
         Modifier
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .clickable(onClick = onClick)
             .padding(4.dp),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
@@ -549,9 +587,6 @@ private fun BookDetails(
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.share))
                     }
-                    IconButton(onClick = { openBookWith(context, book) }) {
-                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with))
-                    }
                     IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
                 }
                 val finished = book.finishedAt != null
@@ -592,4 +627,37 @@ private class ShelfCells(private val columns: Int) : GridCells {
 
     override fun equals(other: Any?) = other is ShelfCells && other.columns == columns
     override fun hashCode() = columns
+}
+
+/** "Continue <book>" along the bottom of the shelf: the book read last, as on the home-screen widget. */
+@Composable
+private fun ContinueBar(book: LastBook, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    Surface(
+        onClick = onOpen,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shadowElevation = 6.dp,
+        modifier = Modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            BookCover(book.coverPath, book.title, Modifier.width(40.dp).height(60.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.continue_reading),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
+                )
+                Text(book.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                LinearProgressIndicator(
+                    progress = { book.progression },
+                    drawStopIndicator = {},
+                    modifier = Modifier.padding(top = 6.dp).fillMaxWidth(),
+                )
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Outlined.Close, stringResource(R.string.close))
+            }
+        }
+    }
 }

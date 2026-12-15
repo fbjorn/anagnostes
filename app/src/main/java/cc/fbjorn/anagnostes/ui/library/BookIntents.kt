@@ -1,6 +1,5 @@
 package cc.fbjorn.anagnostes.ui.library
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -49,18 +48,4 @@ fun openReader(context: Context, book: BookEntity) {
         return
     }
     context.startActivity(ReaderActivity.intent(context, book.id))
-}
-
-/** Opens the book in another installed reader app. */
-fun openBookWith(context: Context, book: BookEntity) {
-    val uri = book.contentUri(context) ?: return Toast.makeText(context, R.string.file_missing, Toast.LENGTH_SHORT).show()
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, book.mimeType())
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    try {
-        context.startActivity(Intent.createChooser(intent, book.title))
-    } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, R.string.no_app_to_open, Toast.LENGTH_SHORT).show()
-    }
 }

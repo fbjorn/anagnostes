@@ -94,7 +94,6 @@
     <string name="library_empty">Полка пуста</string>
     <string name="library_empty_hint">Здесь появятся книги, скачанные из каталогов.</string>
     <string name="browse_catalogs">Открыть каталоги</string>
-    <string name="open_with">Открыть в…</string>
     <string name="share">Поделиться</string>
     <string name="cancel_download">Отменить скачивание</string>
     <string name="download_failed">Ошибка скачивания: %1$s</string>
@@ -225,6 +224,8 @@
     <!-- Shelf: read books -->
     <string name="shelf_hide_finished">Скрыть прочитанные</string>
     <string name="shelf_show_finished">Показать прочитанные</string>
+    <string name="continue_reading">Продолжить чтение</string>
+    <string name="close">Закрыть</string>
     <string name="shelf_all_finished">Все книги здесь прочитаны</string>
     <string name="shelf_all_finished_hint">Прочитанные книги скрыты с полки.</string>
     <string name="book_finished">Прочитана</string>
