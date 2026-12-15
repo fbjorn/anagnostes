@@ -85,6 +85,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -183,6 +184,8 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     /** Book whose reading time is about to be reset, with that time (for the confirmation). */
     var toResetTime by remember { mutableStateOf<Pair<LibraryBook, Long>?>(null) }
     val context = LocalContext.current
+    val appSettings = (context.applicationContext as cc.fbjorn.anagnostes.AnagnostesApp).container.appSettings
+    val shelfColumns = appSettings.settings.collectAsStateWithLifecycle().value.shelfColumns
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -256,7 +259,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                     listPane = {
                         AnimatedPane {
                             LazyVerticalGrid(
-                                columns = GridCells.Adaptive(minSize = 128.dp),
+                                columns = ShelfCells(shelfColumns),
                                 contentPadding = PaddingValues(16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -573,3 +576,20 @@ private fun BookDetails(
 /** "PDF", "MOBI"…: the format's name for a shelf book. */
 private val BookEntity.formatLabel: String
     get() = format?.let { f -> runCatching { BookFormat.valueOf(f).label }.getOrDefault(f) } ?: BookFormat.UNKNOWN.label
+
+/**
+ * Shelf grid: exactly [columns] books in a row on a phone. A wider pane (tablet, unfolded foldable)
+ * keeps tiles about as wide as on a 600 dp screen and fits more of them.
+ */
+private class ShelfCells(private val columns: Int) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val phone = (600 - 32).dp.roundToPx() // the widest phone, less the grid's padding
+        val count = if (availableSize <= phone) columns
+        else maxOf(columns, (availableSize + spacing) / ((phone + spacing) / columns))
+        val free = availableSize - spacing * (count - 1)
+        return List(count) { i -> free / count + if (i < free % count) 1 else 0 }
+    }
+
+    override fun equals(other: Any?) = other is ShelfCells && other.columns == columns
+    override fun hashCode() = columns
+}

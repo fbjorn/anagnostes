@@ -12,6 +12,8 @@
     <string name="settings_reader_follows_system">Тема книги по времени суток</string>
     <string name="settings_reader_follows_system_hint">Когда система переходит на тёмную тему, в книге включается последняя выбранная тёмная тема, а днём — последняя светлая.</string>
     <string name="settings_reader_follows_system_disabled">Работает с системной темой.</string>
+    <string name="settings_shelf_columns">Книг в ряду на полке</string>
+    <string name="settings_shelf_columns_hint">На телефоне. На широком экране таких же книг помещается больше.</string>
 
     <!-- Common -->
     <string name="back">Назад</string>

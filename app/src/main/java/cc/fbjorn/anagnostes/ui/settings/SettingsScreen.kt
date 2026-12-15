@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -97,6 +98,23 @@ fun SettingsScreen() {
                 Spacer(Modifier.width(16.dp))
                 Switch(checked = settings.readerFollowsSystem, onCheckedChange = null, enabled = enabled)
             }
+
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.settings_shelf_columns), style = MaterialTheme.typography.titleSmall)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                (1..3).forEach { n ->
+                    SegmentedButton(
+                        selected = settings.shelfColumns == n,
+                        onClick = { store.update { it.copy(shelfColumns = n) } },
+                        shape = SegmentedButtonDefaults.itemShape(n - 1, 3),
+                    ) { Text(n.toString()) }
+                }
+            }
+            Text(
+                stringResource(R.string.settings_shelf_columns_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

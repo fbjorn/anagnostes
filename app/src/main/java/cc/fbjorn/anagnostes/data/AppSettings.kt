@@ -16,6 +16,8 @@ data class AppSettings(
      * goes light, and to the last dark one when it goes dark (day and night).
      */
     val readerFollowsSystem: Boolean = false,
+    /** Books in a row on the shelf on a phone, 1..3; wider screens fit more of the same size. */
+    val shelfColumns: Int = 3,
 ) {
     val readerFollowsSystemActive: Boolean get() = themeMode == ThemeMode.SYSTEM && readerFollowsSystem
 }
@@ -33,6 +35,7 @@ class AppSettingsStore(context: Context) {
         prefs.edit {
             putString(KEY_THEME_MODE, new.themeMode.name)
             putBoolean(KEY_READER_FOLLOWS_SYSTEM, new.readerFollowsSystem)
+            putInt(KEY_SHELF_COLUMNS, new.shelfColumns)
         }
     }
 
@@ -40,10 +43,12 @@ class AppSettingsStore(context: Context) {
         themeMode = prefs.getString(KEY_THEME_MODE, null)
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         readerFollowsSystem = prefs.getBoolean(KEY_READER_FOLLOWS_SYSTEM, false),
+        shelfColumns = prefs.getInt(KEY_SHELF_COLUMNS, 3).coerceIn(1, 3),
     )
 
     private companion object {
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_READER_FOLLOWS_SYSTEM = "reader_follows_system"
+        const val KEY_SHELF_COLUMNS = "shelf_columns"
     }
 }

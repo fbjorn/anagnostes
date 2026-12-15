@@ -14,6 +14,8 @@
     <string name="settings_reader_follows_system">Reading theme by time of day</string>
     <string name="settings_reader_follows_system_hint">When the system switches to dark, the reader puts on your last dark theme, and your last light one when it switches back.</string>
     <string name="settings_reader_follows_system_disabled">Works with the System theme.</string>
+    <string name="settings_shelf_columns">Books in a row on the shelf</string>
+    <string name="settings_shelf_columns_hint">On a phone. Wider screens fit more books of the same size.</string>
 
     <!-- Common -->
     <string name="back">Back</string>
