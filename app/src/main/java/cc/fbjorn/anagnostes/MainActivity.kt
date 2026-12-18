@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                     navigationBarStyle = SystemBarStyle.auto(
-                        Color.argb(0xe6, 0xFF, 0xFF, 0xFF), Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+                        Color.argb(0xe6, 0xF6, 0xEF, 0xE3), Color.argb(0x80, 0x1C, 0x17, 0x14),
                     ) { dark },
                 )
                 onDispose {}

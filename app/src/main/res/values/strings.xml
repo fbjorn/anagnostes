@@ -228,6 +228,10 @@
     <string name="shelf_show_finished">Show read books</string>
     <string name="shelf_search">Search the shelf</string>
     <string name="shelf_search_hint">Title or author</string>
+    <plurals name="shelf_count">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
     <string name="shelf_search_nothing">No books found</string>
     <string name="continue_reading">Continue reading</string>
     <string name="close">Close</string>

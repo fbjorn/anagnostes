@@ -234,6 +234,12 @@
     <string name="shelf_show_finished">Показать прочитанные</string>
     <string name="shelf_search">Поиск по полке</string>
     <string name="shelf_search_hint">Название или автор</string>
+    <plurals name="shelf_count">
+        <item quantity="one">%1$d книга</item>
+        <item quantity="few">%1$d книги</item>
+        <item quantity="many">%1$d книг</item>
+        <item quantity="other">%1$d книги</item>
+    </plurals>
     <string name="shelf_search_nothing">Книги не найдены</string>
     <string name="continue_reading">Продолжить чтение</string>
     <string name="close">Закрыть</string>

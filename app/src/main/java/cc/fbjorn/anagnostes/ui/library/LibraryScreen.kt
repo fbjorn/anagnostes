@@ -98,6 +98,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import cc.fbjorn.anagnostes.ui.theme.BookFont
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
@@ -115,6 +116,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
@@ -259,6 +261,13 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                         // The keyboard comes up when the box opens, not when coming back to it.
                         if (q != null) SearchField(q, vm::setQuery, placeholder = stringResource(R.string.shelf_search_hint), autoFocus = q.isEmpty())
                         else Text(stringResource(R.string.tab_library))
+                    },
+                    // How many books the shelf shows (read ones hidden or not); not over a search or a book page.
+                    subtitle = {
+                        val count = shelf?.books?.size
+                        if (query == null && !navigator.canNavigateBack() && count != null && count > 0) {
+                            Text(pluralStringResource(R.plurals.shelf_count, count, count))
+                        }
                     },
                     navigationIcon = {
                         if (navigator.canNavigateBack() || query != null) {
@@ -544,7 +553,7 @@ private fun ShelfItem(item: LibraryBook, selected: Boolean, onClick: () -> Unit)
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(book.title, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = BookFont), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (book.authors.isNotBlank()) {
             Text(
                 book.authors,
@@ -804,7 +813,7 @@ private fun ContinueBar(book: LastBook, onOpen: () -> Unit, onDismiss: () -> Uni
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
                 )
-                Text(book.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(book.title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = BookFont), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 LinearProgressIndicator(
                     progress = { book.progression },
                     drawStopIndicator = {},

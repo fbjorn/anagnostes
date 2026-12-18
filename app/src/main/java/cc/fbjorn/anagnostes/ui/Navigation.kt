@@ -19,6 +19,45 @@ import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -122,54 +161,48 @@ fun AnagnostesRoot() {
     val destination = backStackEntry?.destination
     val current = destination.topLevel
 
+    val tabs = listOf(
+        NavTab(TopLevel.LIBRARY, R.string.tab_library, Icons.Filled.AutoStories, Icons.Outlined.AutoStories) {
+            navController.navigateTopLevel(LibraryRoute)
+        },
+        NavTab(TopLevel.CATALOGS, R.string.tab_catalogs, Icons.Filled.Explore, Icons.Outlined.Explore) {
+            navController.navigateTopLevel(CatalogsGraph)
+        },
+        NavTab(TopLevel.STATS, R.string.tab_stats, Icons.Filled.HourglassFull, Icons.Outlined.HourglassEmpty) {
+            navController.navigateTopLevel(StatsRoute)
+        },
+        NavTab(TopLevel.SETTINGS, R.string.tab_settings, Icons.Filled.Tune, Icons.Outlined.Tune) {
+            navController.navigateTopLevel(SettingsRoute)
+        },
+    )
+    // Phones get the floating pill below; wider windows keep the suite's navigation rail.
+    val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+    val pill = suiteType == NavigationSuiteType.NavigationBar ||
+        suiteType == NavigationSuiteType.ShortNavigationBarCompact ||
+        suiteType == NavigationSuiteType.ShortNavigationBarMedium
+
     NavigationSuiteScaffold(
+        layoutType = if (pill) NavigationSuiteType.None else suiteType,
         navigationSuiteItems = {
-            item(
-                selected = current == TopLevel.LIBRARY,
-                onClick = { navController.navigateTopLevel(LibraryRoute) },
-                icon = {
-                    Icon(
-                        if (current == TopLevel.LIBRARY) Icons.Filled.AutoStories else Icons.Outlined.AutoStories,
-                        contentDescription = null,
-                    )
-                },
-                label = { Text(stringResource(R.string.tab_library)) },
-            )
-            item(
-                selected = current == TopLevel.CATALOGS,
-                onClick = { navController.navigateTopLevel(CatalogsGraph) },
-                icon = {
-                    Icon(
-                        if (current == TopLevel.CATALOGS) Icons.Filled.Explore else Icons.Outlined.Explore,
-                        contentDescription = null,
-                    )
-                },
-                label = { Text(stringResource(R.string.tab_catalogs)) },
-            )
-            item(
-                selected = current == TopLevel.STATS,
-                onClick = { navController.navigateTopLevel(StatsRoute) },
-                icon = {
-                    Icon(
-                        if (current == TopLevel.STATS) Icons.Filled.HourglassFull else Icons.Outlined.HourglassEmpty,
-                        contentDescription = null,
-                    )
-                },
-                label = { Text(stringResource(R.string.tab_stats)) },
-            )
-            item(
-                selected = current == TopLevel.SETTINGS,
-                onClick = { navController.navigateTopLevel(SettingsRoute) },
-                icon = {
-                    Icon(
-                        if (current == TopLevel.SETTINGS) Icons.Filled.Tune else Icons.Outlined.Tune,
-                        contentDescription = null,
-                    )
-                },
-                label = { Text(stringResource(R.string.tab_settings)) },
-            )
+            tabs.forEach { tab ->
+                val selected = current == tab.level
+                item(
+                    selected = selected,
+                    onClick = tab.onClick,
+                    icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                    label = { Text(stringResource(tab.label)) },
+                )
+            }
         },
     ) {
+      Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+       Box(
+           Modifier.weight(1f).then(
+               // The pill sits below the system bar's inset, so the screens above must not pad for it.
+               if (pill) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+               else Modifier,
+           ),
+       ) {
         NavHost(
             navController = navController,
             startDestination = LibraryRoute,
@@ -214,6 +247,72 @@ fun AnagnostesRoot() {
                         },
                         onEditServer = { navController.navigate(ServerEditRoute(serverId = route.serverId)) },
                     )
+                }
+            }
+        }
+       }
+       if (pill) PillNavigationBar(tabs, current)
+      }
+    }
+}
+
+private class NavTab(
+    val level: TopLevel,
+    @StringRes val label: Int,
+    val selectedIcon: ImageVector,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
+
+/** Floating ink-colored bar with rounded ends; the selected tab is a paper-colored pill with its label. */
+@Composable
+private fun PillNavigationBar(tabs: List<NavTab>, current: TopLevel) {
+    // Light theme: an ink bar with a paper pill. Dark theme: a bright bar would glare at night, so a
+    // raised brown bar with an amber pill instead.
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.5f
+    val ink = if (dark) colors.surfaceContainerHighest else colors.inverseSurface
+    val paper = if (dark) colors.onSurface else colors.inverseOnSurface
+    val pillColor = if (dark) colors.primary else paper
+    val pillContent = if (dark) colors.onPrimary else ink
+    Surface(
+        color = ink,
+        contentColor = paper.copy(alpha = 0.7f),
+        shape = CircleShape,
+        shadowElevation = 6.dp,
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .height(60.dp),
+    ) {
+        Row(
+            Modifier.selectableGroup().padding(horizontal = 8.dp),
+            // Outer tabs sit as close to the ends as to the top and bottom (8 dp), with even gaps between.
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEach { tab ->
+                val selected = tab.level == current
+                val bg by animateColorAsState(if (selected) pillColor else Color.Transparent, label = "tab")
+                val fg by animateColorAsState(if (selected) pillContent else paper.copy(alpha = 0.72f), label = "tabText")
+                val label = stringResource(tab.label)
+                Row(
+                    Modifier
+                        .height(44.dp)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .selectable(selected = selected, role = Role.Tab, onClick = tab.onClick)
+                        .semantics { contentDescription = label }
+                        .animateContentSize()
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null, tint = fg)
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
                 }
             }
         }
