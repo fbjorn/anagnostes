@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TEMPORARY: see ui/settings/UnsupportedBooksCleanup.kt; removed together with it. -->
+<resources>
+    <string name="cleanup_unsupported">Delete unsupported books</string>
+    <plurals name="cleanup_unsupported_hint">
+        <item quantity="one">%d book in a format the app can\'t open</item>
+        <item quantity="other">%d books in formats the app can\'t open</item>
+    </plurals>
+    <plurals name="cleanup_unsupported_title">
+        <item quantity="one">Delete %d book?</item>
+        <item quantity="other">Delete %d books?</item>
+    </plurals>
+    <string name="cleanup_unsupported_message">The app can\'t open these books. Their files are deleted from the device; reading time and read marks are kept.</string>
+    <plurals name="cleanup_unsupported_done">
+        <item quantity="one">%d book deleted</item>
+        <item quantity="other">%d books deleted</item>
+    </plurals>
+</resources>

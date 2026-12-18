@@ -178,6 +178,9 @@ fun SettingsScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            // TEMPORARY, removed in a later release: see UnsupportedBooksCleanup.kt.
+            UnsupportedBooksCleanup()
         }
     }
 }
