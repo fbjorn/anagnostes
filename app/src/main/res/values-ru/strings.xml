@@ -232,6 +232,9 @@
     <!-- Shelf: read books -->
     <string name="shelf_hide_finished">Скрыть прочитанные</string>
     <string name="shelf_show_finished">Показать прочитанные</string>
+    <string name="shelf_search">Поиск по полке</string>
+    <string name="shelf_search_hint">Название или автор</string>
+    <string name="shelf_search_nothing">Книги не найдены</string>
     <string name="continue_reading">Продолжить чтение</string>
     <string name="close">Закрыть</string>
     <string name="shelf_all_finished">Все книги здесь прочитаны</string>

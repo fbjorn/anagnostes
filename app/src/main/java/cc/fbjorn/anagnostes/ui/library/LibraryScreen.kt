@@ -16,6 +16,8 @@ import cc.fbjorn.anagnostes.reader.ReaderActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -89,6 +91,7 @@ import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -116,6 +119,8 @@ import cc.fbjorn.anagnostes.formats.BookFormat
 import cc.fbjorn.anagnostes.ui.appViewModel
 import cc.fbjorn.anagnostes.ui.components.BookCover
 import cc.fbjorn.anagnostes.ui.components.MessagePane
+import cc.fbjorn.anagnostes.ui.components.SearchField
+import cc.fbjorn.anagnostes.data.matchesShelfQuery
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -130,8 +135,11 @@ class ContinueBarState : ViewModel() {
     var dismissed by mutableStateOf(false)
 }
 
-/** What the shelf shows: [books] after filtering, [hiddenFinished] read books left out. */
-data class Shelf(val books: List<LibraryBook>, val hiddenFinished: Int)
+/**
+ * What the shelf shows: [books] after filtering, [hiddenFinished] read books left out.
+ * [searching]: a search query is typed; it looks through read books too, hidden or not.
+ */
+data class Shelf(val books: List<LibraryBook>, val hiddenFinished: Int, val searching: Boolean = false)
 
 class LibraryViewModel(
     private val library: LibraryRepository,
@@ -141,9 +149,20 @@ class LibraryViewModel(
 ) : ViewModel() {
     val hideFinished = shelfPrefs.hideFinished
 
-    val shelf = combine(library.observeBooks(), shelfPrefs.hideFinished) { books, hide ->
-        if (!hide) Shelf(books, 0)
-        else books.partition { it.book.finishedAt == null }.let { (shown, read) -> Shelf(shown, read.size) }
+    /** Shelf search; null while the search box is closed. */
+    private val _query = MutableStateFlow<String?>(null)
+    val query: StateFlow<String?> = _query
+
+    fun setQuery(query: String?) { _query.value = query }
+
+    val shelf = combine(library.observeBooks(), shelfPrefs.hideFinished, _query) { books, hide, query ->
+        when {
+            !query.isNullOrBlank() -> Shelf(
+                books.filter { matchesShelfQuery(it.book.title, it.book.authors, query) }, 0, searching = true,
+            )
+            !hide -> Shelf(books, 0)
+            else -> books.partition { it.book.finishedAt == null }.let { (shown, read) -> Shelf(shown, read.size) }
+        }
     }
         .map<Shelf, Shelf?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -210,40 +229,64 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     val continueBook = lastBook.takeIf { !continueState.dismissed && !navigator.canNavigateBack() }
     val appSettings = (context.applicationContext as cc.fbjorn.anagnostes.AnagnostesApp).container.appSettings
     val shelfColumns = appSettings.settings.collectAsStateWithLifecycle().value.shelfColumns
+    val query by vm.query.collectAsStateWithLifecycle()
+    // Back closes the search box (after the book page, which the navigator closes first).
+    BackHandler(enabled = query != null && !navigator.canNavigateBack()) { vm.setQuery(null) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.tab_library)) },
+                    title = {
+                        // On a phone the book page covers the shelf: no search box over it.
+                        val q = query?.takeIf { !navigator.canNavigateBack() }
+                        // The keyboard comes up when the box opens, not when coming back to it.
+                        if (q != null) SearchField(q, vm::setQuery, placeholder = stringResource(R.string.shelf_search_hint), autoFocus = q.isEmpty())
+                        else Text(stringResource(R.string.tab_library))
+                    },
                     navigationIcon = {
-                        if (navigator.canNavigateBack()) {
-                            IconButton(onClick = { scope.launch { navigator.navigateBack() } }) {
+                        if (navigator.canNavigateBack() || query != null) {
+                            IconButton(onClick = {
+                                if (navigator.canNavigateBack()) scope.launch { navigator.navigateBack() }
+                                else vm.setQuery(null)
+                            }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                             }
                         }
                     },
                     actions = {
-                        IconButton(onClick = { picker.launch(BOOK_PICKER_TYPES) }) {
-                            Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
-                        }
-                        var menu by remember { mutableStateOf(false) }
-                        Box {
-                            IconButton(onClick = { menu = true }) {
-                                Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
+                        val q = query
+                        if (q != null && navigator.canNavigateBack()) {
+                            // Book page over search results: nothing to do up here.
+                        } else if (q != null) {
+                            if (q.isNotEmpty()) {
+                                IconButton(onClick = { vm.setQuery("") }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
                             }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(if (hideFinished) R.string.shelf_show_finished else R.string.shelf_hide_finished)) },
-                                    leadingIcon = {
-                                        Icon(if (hideFinished) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null)
-                                    },
-                                    onClick = {
-                                        menu = false
-                                        vm.setHideFinished(!hideFinished)
-                                    },
-                                )
+                        } else {
+                            IconButton(onClick = { vm.setQuery("") }) {
+                                Icon(Icons.Outlined.Search, stringResource(R.string.shelf_search))
+                            }
+                            IconButton(onClick = { picker.launch(BOOK_PICKER_TYPES) }) {
+                                Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
+                            }
+                            var menu by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { menu = true }) {
+                                    Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
+                                }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(if (hideFinished) R.string.shelf_show_finished else R.string.shelf_hide_finished)) },
+                                        leadingIcon = {
+                                            Icon(if (hideFinished) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null)
+                                        },
+                                        onClick = {
+                                            menu = false
+                                            vm.setHideFinished(!hideFinished)
+                                        },
+                                    )
+                                }
                             }
                         }
                     },
@@ -263,6 +306,10 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when {
                 list == null -> Unit
+                list.isEmpty() && shelf?.searching == true -> MessagePane(
+                    icon = Icons.Outlined.SearchOff,
+                    title = stringResource(R.string.shelf_search_nothing),
+                )
                 list.isEmpty() && shelf?.hiddenFinished != 0 -> MessagePane(
                     icon = Icons.Outlined.TaskAlt,
                     title = stringResource(R.string.shelf_all_finished),

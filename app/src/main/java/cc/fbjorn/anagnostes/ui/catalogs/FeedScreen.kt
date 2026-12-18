@@ -96,6 +96,7 @@ import cc.fbjorn.anagnostes.ui.components.BookCover
 import cc.fbjorn.anagnostes.ui.components.ErrorPane
 import cc.fbjorn.anagnostes.ui.components.LoadingPane
 import cc.fbjorn.anagnostes.ui.components.MessagePane
+import cc.fbjorn.anagnostes.ui.components.SearchField
 import cc.fbjorn.anagnostes.ui.components.errorTitle
 import cc.fbjorn.anagnostes.ui.components.rememberElapsedSeconds
 import kotlinx.coroutines.launch
@@ -352,27 +353,6 @@ private fun BookmarksSheet(
             }
         }
     }
-}
-
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(R.string.search_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        modifier = Modifier.fillMaxWidth().focusRequester(focus),
-    )
 }
 
 @Composable
