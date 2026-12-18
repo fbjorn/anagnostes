@@ -207,6 +207,7 @@ fun AnagnostesRoot() {
                     FeedScreen(
                         route = route,
                         onBack = { navController.popBackStack() },
+                        onHome = { navController.popBackStack<ServersRoute>(inclusive = false) },
                         onOpenFeed = { url, title -> navController.navigate(FeedRoute(route.serverId, url, title)) },
                         onOpenSearch = { url, query ->
                             navController.navigate(FeedRoute(route.serverId, url, query, searchQuery = query))

@@ -33,7 +33,6 @@
     <string name="remove">Remove</string>
     <string name="more">More options</string>
     <string name="clear">Clear</string>
-    <string name="refresh">Refresh</string>
     <string name="search">Search</string>
 
     <!-- Loading -->
@@ -220,6 +219,7 @@
     <string name="catalog_bookmark_add">Bookmark this page</string>
     <string name="catalog_bookmark_remove">Remove bookmark</string>
     <string name="catalog_bookmarks">Bookmarked pages</string>
+    <string name="catalog_home">All catalogs</string>
     <string name="catalog_bookmarks_count">Bookmarked pages · %1$d</string>
     <string name="catalog_bookmarks_current">You are here</string>
 

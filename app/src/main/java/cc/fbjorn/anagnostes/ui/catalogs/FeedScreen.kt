@@ -34,7 +34,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -106,6 +106,7 @@ import kotlinx.coroutines.launch
 fun FeedScreen(
     route: FeedRoute,
     onBack: () -> Unit,
+    onHome: () -> Unit,
     onOpenFeed: (url: String, title: String) -> Unit,
     onOpenSearch: (url: String, query: String) -> Unit,
     onEditServer: () -> Unit,
@@ -194,6 +195,8 @@ fun FeedScreen(
                         if (searchMode) {
                             IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
                         } else {
+                            // Straight back to the list of catalogs, from however deep in this one.
+                            IconButton(onClick = onHome) { Icon(Icons.Outlined.Home, stringResource(R.string.catalog_home)) }
                             if (state.canSearch) {
                                 IconButton(onClick = { searchMode = true }) {
                                     Icon(Icons.Outlined.Search, stringResource(R.string.search))
@@ -210,9 +213,6 @@ fun FeedScreen(
                                 IconButton(onClick = { showBookmarks = true }) {
                                     Icon(Icons.Outlined.Bookmarks, stringResource(R.string.catalog_bookmarks))
                                 }
-                            }
-                            IconButton(onClick = vm::load, enabled = state.loading == null) {
-                                Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
                             }
                         }
                     },

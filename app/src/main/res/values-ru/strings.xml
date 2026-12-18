@@ -31,7 +31,6 @@
     <string name="remove">Убрать</string>
     <string name="more">Ещё</string>
     <string name="clear">Очистить</string>
-    <string name="refresh">Обновить</string>
     <string name="search">Поиск</string>
 
     <!-- Loading -->
@@ -226,6 +225,7 @@
     <string name="catalog_bookmark_add">Добавить страницу в закладки</string>
     <string name="catalog_bookmark_remove">Удалить закладку</string>
     <string name="catalog_bookmarks">Страницы в закладках</string>
+    <string name="catalog_home">Все каталоги</string>
     <string name="catalog_bookmarks_count">Страницы в закладках · %1$d</string>
     <string name="catalog_bookmarks_current">Вы здесь</string>
 
