@@ -16,6 +16,10 @@
     <string name="settings_reader_follows_system_disabled">Works with the System theme.</string>
     <string name="settings_shelf_columns">Books in a row on the shelf</string>
     <string name="settings_shelf_columns_hint">On a phone. Wider screens fit more books of the same size.</string>
+    <string name="settings_orientation_lock">Lock screen rotation</string>
+    <string name="settings_orientation_lock_hint">Keeps the current orientation in the app, so turning the phone doesn\'t flip the screen. Also in the reading menu.</string>
+    <string name="settings_orientation_locked_portrait">Locked in portrait</string>
+    <string name="settings_orientation_locked_landscape">Locked in landscape</string>
     <string name="settings_reading">Reading settings</string>
     <string name="settings_reading_hint">Fonts, colours, margins: see how a page looks</string>
 
@@ -150,6 +154,8 @@
     <string name="reader_bookmark_untitled">Bookmark</string>
     <string name="reader_bookmark_meta">Page %1$d · %2$s</string>
     <string name="reader_search">Search in book</string>
+    <string name="reader_lock_rotation">Lock screen rotation</string>
+    <string name="reader_unlock_rotation">Unlock screen rotation</string>
     <string name="reader_search_hint">Search in book</string>
     <string name="reader_search_too_short">Type at least %1$d characters</string>
     <string name="reader_search_nothing">Nothing found for “%1$s”</string>

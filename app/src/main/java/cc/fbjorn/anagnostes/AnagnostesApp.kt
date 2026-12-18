@@ -17,6 +17,7 @@ class AnagnostesApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         container = AppContainer(this)
         container.servers.start()
+        OrientationLock.install(this, container.appSettings, container.appScope)
         LastBookWidget.observe(this, container.database.books(), container.appScope)
     }
 

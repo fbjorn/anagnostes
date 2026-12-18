@@ -37,6 +37,8 @@ import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.ScreenLockRotation
+import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,12 +57,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cc.fbjorn.anagnostes.AnagnostesApp
+import cc.fbjorn.anagnostes.OrientationLock
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.reader.Panel
 import cc.fbjorn.anagnostes.reader.ReaderColors
@@ -114,6 +119,9 @@ private fun ReadyOverlay(
 ) {
     val position by vm.position.collectAsStateWithLifecycle()
     val pageBookmarks by vm.pageBookmarks.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val appSettingsStore = (context.applicationContext as AnagnostesApp).container.appSettings
+    val appSettings by appSettingsStore.settings.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
         PageStrips(position, session.outline.pageCount, colors, bookmarked = pageBookmarks.isNotEmpty())
@@ -139,6 +147,8 @@ private fun ReadyOverlay(
                 session = session,
                 onBack = onClose,
                 onSearch = { vm.showPanel(Panel.SEARCH) },
+                rotationLocked = appSettings.orientationLock != null,
+                onToggleRotationLock = { OrientationLock.toggle(context, appSettingsStore) },
             )
         }
 
@@ -242,6 +252,8 @@ private fun MenuTopBar(
     session: ReaderSession,
     onBack: () -> Unit,
     onSearch: () -> Unit,
+    rotationLocked: Boolean,
+    onToggleRotationLock: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) {
         Row(
@@ -263,6 +275,13 @@ private fun MenuTopBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+            IconButton(onClick = onToggleRotationLock) {
+                if (rotationLocked) {
+                    Icon(Icons.Outlined.ScreenLockRotation, stringResource(R.string.reader_unlock_rotation), tint = MaterialTheme.colorScheme.primary)
+                } else {
+                    Icon(Icons.Outlined.ScreenRotation, stringResource(R.string.reader_lock_rotation))
                 }
             }
             IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.reader_search)) }

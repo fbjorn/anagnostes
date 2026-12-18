@@ -14,6 +14,10 @@
     <string name="settings_reader_follows_system_disabled">Работает с системной темой.</string>
     <string name="settings_shelf_columns">Книг в ряду на полке</string>
     <string name="settings_shelf_columns_hint">На телефоне. На широком экране таких же книг помещается больше.</string>
+    <string name="settings_orientation_lock">Блокировать поворот экрана</string>
+    <string name="settings_orientation_lock_hint">Сохраняет текущую ориентацию в приложении, экран не повернётся вместе с телефоном. Также есть в меню чтения.</string>
+    <string name="settings_orientation_locked_portrait">Закреплена книжная ориентация</string>
+    <string name="settings_orientation_locked_landscape">Закреплена альбомная ориентация</string>
     <string name="settings_reading">Настройки чтения</string>
     <string name="settings_reading_hint">Шрифт, цвета, поля — с образцом страницы</string>
 
@@ -154,6 +158,8 @@
     <string name="reader_bookmark_untitled">Закладка</string>
     <string name="reader_bookmark_meta">Страница %1$d · %2$s</string>
     <string name="reader_search">Поиск по книге</string>
+    <string name="reader_lock_rotation">Заблокировать поворот экрана</string>
+    <string name="reader_unlock_rotation">Разблокировать поворот экрана</string>
     <string name="reader_search_hint">Поиск по книге</string>
     <string name="reader_search_too_short">Введите не меньше %1$d символов</string>
     <string name="reader_search_nothing">По запросу «%1$s» ничего не найдено</string>

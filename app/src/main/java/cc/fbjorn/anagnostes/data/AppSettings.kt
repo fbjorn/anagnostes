@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Light or dark app screens: fixed, or as the system has it. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The orientation screens are held in while rotation is locked. */
+enum class LockedOrientation { PORTRAIT, LANDSCAPE }
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /**
@@ -18,6 +21,8 @@ data class AppSettings(
     val readerFollowsSystem: Boolean = false,
     /** Books in a row on the shelf on a phone, 1..3; wider screens fit more of the same size. */
     val shelfColumns: Int = 3,
+    /** Screen rotation locked to this orientation in all screens, or null to follow the device. */
+    val orientationLock: LockedOrientation? = null,
 ) {
     val readerFollowsSystemActive: Boolean get() = themeMode == ThemeMode.SYSTEM && readerFollowsSystem
 }
@@ -36,6 +41,7 @@ class AppSettingsStore(context: Context) {
             putString(KEY_THEME_MODE, new.themeMode.name)
             putBoolean(KEY_READER_FOLLOWS_SYSTEM, new.readerFollowsSystem)
             putInt(KEY_SHELF_COLUMNS, new.shelfColumns)
+            putString(KEY_ORIENTATION_LOCK, new.orientationLock?.name)
         }
     }
 
@@ -44,11 +50,14 @@ class AppSettingsStore(context: Context) {
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         readerFollowsSystem = prefs.getBoolean(KEY_READER_FOLLOWS_SYSTEM, false),
         shelfColumns = prefs.getInt(KEY_SHELF_COLUMNS, 3).coerceIn(1, 3),
+        orientationLock = prefs.getString(KEY_ORIENTATION_LOCK, null)
+            ?.let { runCatching { LockedOrientation.valueOf(it) }.getOrNull() },
     )
 
     private companion object {
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_READER_FOLLOWS_SYSTEM = "reader_follows_system"
         const val KEY_SHELF_COLUMNS = "shelf_columns"
+        const val KEY_ORIENTATION_LOCK = "orientation_lock"
     }
 }

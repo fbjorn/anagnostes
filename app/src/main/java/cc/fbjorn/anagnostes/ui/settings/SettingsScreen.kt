@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.ScreenLockRotation
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,7 +39,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.AnagnostesApp
+import cc.fbjorn.anagnostes.OrientationLock
 import cc.fbjorn.anagnostes.R
+import cc.fbjorn.anagnostes.data.LockedOrientation
 import cc.fbjorn.anagnostes.data.ThemeMode
 import cc.fbjorn.anagnostes.reader.ReaderPreviewActivity
 
@@ -126,6 +129,37 @@ fun SettingsScreen() {
                     )
                 }
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = settings.orientationLock != null,
+                        role = Role.Switch,
+                        onValueChange = { OrientationLock.toggle(context, store) },
+                    )
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.ScreenLockRotation, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_orientation_lock), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(
+                            when (settings.orientationLock) {
+                                null -> R.string.settings_orientation_lock_hint
+                                LockedOrientation.PORTRAIT -> R.string.settings_orientation_locked_portrait
+                                LockedOrientation.LANDSCAPE -> R.string.settings_orientation_locked_landscape
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                Switch(checked = settings.orientationLock != null, onCheckedChange = null)
             }
 
             Spacer(Modifier.height(8.dp))
