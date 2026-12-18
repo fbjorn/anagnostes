@@ -5,7 +5,12 @@ package cc.fbjorn.anagnostes.reader.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.DraggableState
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,7 +52,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -124,6 +145,8 @@ fun SettingsPanel(store: ReaderSettingsStore, onDismiss: () -> Unit) {
     // Readium ignores these unless the publisher's styles are off, so changing one turns them off.
     fun editStyle(transform: (EpubPreferences) -> EpubPreferences) = edit { transform(it).copy(publisherStyles = false) }
 
+    val drag = rememberSheetDrag(onDismiss)
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val maxPanelHeight = maxHeight * 0.6f
         // Transparent scrim: tapping the page closes the panel.
@@ -140,6 +163,7 @@ fun SettingsPanel(store: ReaderSettingsStore, onDismiss: () -> Unit) {
                 .align(Alignment.BottomCenter)
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
+                .then(drag.modifier)
                 // Swallow taps on the panel background so they don't reach the scrim.
                 .clickable(interactionSource = null, indication = null) {},
         ) {
@@ -405,4 +429,70 @@ private fun SwitchSetting(label: String, checked: Boolean, onChange: (Boolean) -
         }
         Switch(checked = checked, onCheckedChange = onChange)
     }
+}
+
+/**
+ * Swipe down to close, as with a bottom sheet: the panel follows the finger (from the handle, or from
+ * the content once it is scrolled to the top), closes when pulled past a third of its height or
+ * flicked down, and springs back otherwise.
+ */
+private class SheetDrag(
+    private val scope: CoroutineScope,
+    private val closingVelocity: Float,
+    private val onDismiss: State<() -> Unit>,
+) {
+    /** How far down the panel is pulled, px. */
+    var offset by mutableFloatStateOf(0f)
+        private set
+    private var height = 0f
+    private var settling: Job? = null
+
+    /** Moves the panel by [dy] (down is positive), never above its place; returns the part used. */
+    fun dragBy(dy: Float): Float {
+        settling?.cancel()
+        val new = (offset + dy).coerceAtLeast(0f)
+        val used = new - offset
+        offset = new
+        return used
+    }
+
+    fun settle(velocity: Float) {
+        if (offset == 0f) return
+        val close = velocity > closingVelocity || offset > height / 3
+        settling = scope.launch {
+            animate(offset, if (close) height else 0f, initialVelocity = velocity) { v, _ -> offset = v }
+            if (close) onDismiss.value()
+        }
+    }
+
+    /** Hands over what the scrolling content leaves: a pull down at its top, a push up while pulled down. */
+    val nestedScroll = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+            if (available.y < 0 && offset > 0f) Offset(0f, dragBy(available.y)) else Offset.Zero
+
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+            // Not from a fling: a flick that reaches the top shouldn't carry the panel away.
+            if (available.y > 0 && source == NestedScrollSource.UserInput) Offset(0f, dragBy(available.y)) else Offset.Zero
+
+        override suspend fun onPreFling(available: Velocity): Velocity =
+            if (offset > 0f) {
+                settle(available.y)
+                available
+            } else Velocity.Zero
+    }
+
+    /** For the panel's Surface. */
+    val modifier: Modifier = Modifier
+        .onSizeChanged { height = it.height.toFloat() }
+        .offset { IntOffset(0, offset.roundToInt()) }
+        .nestedScroll(nestedScroll)
+        .draggable(DraggableState { dragBy(it) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
+}
+
+@Composable
+private fun rememberSheetDrag(onDismiss: () -> Unit): SheetDrag {
+    val scope = rememberCoroutineScope()
+    val dismiss = rememberUpdatedState(onDismiss)
+    val closingVelocity = with(LocalDensity.current) { 800.dp.toPx() }
+    return remember { SheetDrag(scope, closingVelocity, dismiss) }
 }
