@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -97,7 +97,7 @@ fun StatsScreen() {
         val s = state ?: return@Scaffold
         if (s.totals.allTime == 0L) {
             MessagePane(
-                icon = Icons.Outlined.Schedule,
+                icon = Icons.Outlined.HourglassEmpty,
                 title = stringResource(R.string.stats_empty),
                 message = stringResource(R.string.stats_empty_hint),
                 modifier = Modifier.padding(padding),

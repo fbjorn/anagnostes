@@ -1,8 +1,6 @@
 package cc.fbjorn.anagnostes.ui
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -13,12 +11,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TravelExplore
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.filled.HourglassFull
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -129,7 +129,7 @@ fun AnagnostesRoot() {
                 onClick = { navController.navigateTopLevel(LibraryRoute) },
                 icon = {
                     Icon(
-                        if (current == TopLevel.LIBRARY) Icons.AutoMirrored.Filled.LibraryBooks else Icons.AutoMirrored.Outlined.LibraryBooks,
+                        if (current == TopLevel.LIBRARY) Icons.Filled.AutoStories else Icons.Outlined.AutoStories,
                         contentDescription = null,
                     )
                 },
@@ -140,7 +140,7 @@ fun AnagnostesRoot() {
                 onClick = { navController.navigateTopLevel(CatalogsGraph) },
                 icon = {
                     Icon(
-                        if (current == TopLevel.CATALOGS) Icons.Filled.TravelExplore else Icons.Outlined.TravelExplore,
+                        if (current == TopLevel.CATALOGS) Icons.Filled.Explore else Icons.Outlined.Explore,
                         contentDescription = null,
                     )
                 },
@@ -151,7 +151,7 @@ fun AnagnostesRoot() {
                 onClick = { navController.navigateTopLevel(StatsRoute) },
                 icon = {
                     Icon(
-                        if (current == TopLevel.STATS) Icons.Filled.Schedule else Icons.Outlined.Schedule,
+                        if (current == TopLevel.STATS) Icons.Filled.HourglassFull else Icons.Outlined.HourglassEmpty,
                         contentDescription = null,
                     )
                 },
@@ -162,7 +162,7 @@ fun AnagnostesRoot() {
                 onClick = { navController.navigateTopLevel(SettingsRoute) },
                 icon = {
                     Icon(
-                        if (current == TopLevel.SETTINGS) Icons.Filled.Settings else Icons.Outlined.Settings,
+                        if (current == TopLevel.SETTINGS) Icons.Filled.Tune else Icons.Outlined.Tune,
                         contentDescription = null,
                     )
                 },

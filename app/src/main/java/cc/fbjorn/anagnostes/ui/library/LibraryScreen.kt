@@ -79,7 +79,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -351,7 +351,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                     OutlinedButton(onClick = { vm.setHideFinished(false) }) { Text(stringResource(R.string.shelf_show_finished)) }
                 }
                 list.isEmpty() -> MessagePane(
-                    icon = Icons.AutoMirrored.Outlined.LibraryBooks,
+                    icon = Icons.Outlined.AutoStories,
                     title = stringResource(R.string.library_empty),
                     message = stringResource(R.string.library_empty_hint),
                 ) {

@@ -22,7 +22,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -102,7 +102,7 @@ fun ServersScreen(
         when {
             list == null -> Unit
             list.isEmpty() -> MessagePane(
-                icon = Icons.Outlined.TravelExplore,
+                icon = Icons.Outlined.Explore,
                 title = stringResource(R.string.no_catalogs),
                 message = stringResource(R.string.no_catalogs_hint),
                 modifier = Modifier.padding(padding),
