@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.RemoveDone
 import cc.fbjorn.anagnostes.data.ShelfPrefs
 import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.ui.stats.readingTimeText
@@ -44,6 +43,10 @@ import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +79,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -257,8 +259,8 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                     },
                     actions = {
                         val q = query
-                        if (q != null && navigator.canNavigateBack()) {
-                            // Book page over search results: nothing to do up here.
+                        if (navigator.canNavigateBack()) {
+                            // A book's page over the shelf (phone): the shelf's controls don't apply to it.
                         } else if (q != null) {
                             if (q.isNotEmpty()) {
                                 IconButton(onClick = { vm.setQuery("") }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
@@ -596,6 +598,23 @@ private fun BookDetails(
                 }
             }
             BookState.READY -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The main action, big and first: reading should be one tap from this page.
+                if (book.isReadable) {
+                    val started = book.lastReadAt != null && book.finishedAt == null
+                    Button(
+                        onClick = { openReader(context, book) },
+                        contentPadding = PaddingValues(horizontal = 24.dp),
+                        modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).height(56.dp),
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            stringResource(if (started) R.string.continue_reading else R.string.read),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
                 if (book.isUnsupported) {
                     Text(
                         stringResource(R.string.format_not_supported, book.formatLabel),
@@ -621,26 +640,17 @@ private fun BookDetails(
                         TextButton(onClick = onResetReadingTime) { Text(stringResource(R.string.book_reset_reading_time)) }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (book.isReadable) {
-                        Button(onClick = { openReader(context, book) }) {
-                            Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.read))
-                        }
-                    }
-                    FilledTonalButton(onClick = { shareBook(context, book) }) {
-                        Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.share))
-                    }
-                    IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
-                }
-                val finished = book.finishedAt != null
-                OutlinedButton(onClick = { onSetFinished(!finished) }) {
-                    Icon(if (finished) Icons.Outlined.RemoveDone else Icons.Outlined.TaskAlt, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (finished) R.string.book_mark_unfinished else R.string.book_mark_finished))
+                // The other actions in one row under it, as wide as the Read button.
+                Row(Modifier.fillMaxWidth().widthIn(max = 480.dp)) {
+                    BookAction(Icons.Outlined.Share, stringResource(R.string.share), Modifier.weight(1f)) { shareBook(context, book) }
+                    val finished = book.finishedAt != null
+                    BookAction(
+                        icon = if (finished) Icons.Filled.CheckCircle else Icons.Outlined.TaskAlt,
+                        label = stringResource(R.string.book_finished_toggle),
+                        modifier = Modifier.weight(1f),
+                        checked = finished,
+                    ) { onSetFinished(!finished) }
+                    BookAction(Icons.Outlined.Delete, stringResource(R.string.delete), Modifier.weight(1f), onClick = onDelete)
                 }
             }
         }
@@ -652,6 +662,37 @@ private fun BookDetails(
             val text = remember(summary) { if (book.summaryIsHtml) AnnotatedString.fromHtml(summary) else AnnotatedString(summary) }
             Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.widthIn(max = 720.dp))
         }
+    }
+}
+
+/**
+ * One of the actions on a book's page: an icon over a short label. With [checked] set it is a toggle,
+ * shown in the accent colour while on.
+ */
+@Composable
+private fun BookAction(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    checked: Boolean? = null,
+    onClick: () -> Unit,
+) {
+    val color = if (checked == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val interaction = if (checked != null) {
+        Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = { onClick() })
+    } else {
+        Modifier.clickable(role = Role.Button, onClick = onClick)
+    }
+    Column(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .then(interaction)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(icon, null, tint = color)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -235,8 +235,7 @@
     <string name="shelf_all_finished_hint">Read books are hidden from the shelf.</string>
     <string name="book_finished">Read</string>
     <string name="book_finished_on">Read · %1$s</string>
-    <string name="book_mark_finished">Mark as read</string>
-    <string name="book_mark_unfinished">Mark as unread</string>
+    <string name="book_finished_toggle">Finished</string>
     <string name="book_reading_time">Reading time: %1$s</string>
     <string name="book_reset_reading_time">Reset</string>
     <string name="book_reset_reading_time_title">Reset reading time?</string>

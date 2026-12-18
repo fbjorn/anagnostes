@@ -241,8 +241,7 @@
     <string name="shelf_all_finished_hint">Прочитанные книги скрыты с полки.</string>
     <string name="book_finished">Прочитана</string>
     <string name="book_finished_on">Прочитана · %1$s</string>
-    <string name="book_mark_finished">Отметить как прочитанную</string>
-    <string name="book_mark_unfinished">Отметить как непрочитанную</string>
+    <string name="book_finished_toggle">Прочитано</string>
     <string name="book_reading_time">Время чтения: %1$s</string>
     <string name="book_reset_reading_time">Сбросить</string>
     <string name="book_reset_reading_time_title">Сбросить время чтения?</string>
