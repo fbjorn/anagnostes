@@ -64,6 +64,11 @@ class LibraryRepository(
     suspend fun setFinished(id: Long, finished: Boolean) =
         dao.setFinished(id, if (finished) System.currentTimeMillis() else null)
 
+    /** Gives the book the title the user typed; blank titles are ignored. */
+    suspend fun rename(id: Long, title: String) {
+        title.trim().takeIf { it.isNotEmpty() }?.let { dao.setTitle(id, it) }
+    }
+
     /** Milliseconds spent reading the book. */
     fun readingTime(id: Long): Flow<Long> = readingSessions.observeBookTotal(id)
 

@@ -71,6 +71,9 @@ interface BookDao {
     @Query("UPDATE books SET finishedAt = :at WHERE id = :id")
     suspend fun setFinished(id: Long, at: Long?)
 
+    @Query("UPDATE books SET title = :title WHERE id = :id")
+    suspend fun setTitle(id: Long, title: String)
+
     @Query(LAST_BOOK_QUERY)
     suspend fun lastBook(): LastBook?
 

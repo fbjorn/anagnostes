@@ -236,6 +236,8 @@
     <string name="book_finished">Read</string>
     <string name="book_finished_on">Read · %1$s</string>
     <string name="book_finished_toggle">Finished</string>
+    <string name="book_rename">Rename</string>
+    <string name="book_rename_label">Title</string>
     <string name="book_reading_time">Reading time: %1$s</string>
     <string name="book_reset_reading_time">Reset</string>
     <string name="book_reset_reading_time_title">Reset reading time?</string>

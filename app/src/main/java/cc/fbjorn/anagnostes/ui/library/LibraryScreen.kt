@@ -43,6 +43,16 @@ import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -176,6 +186,8 @@ class LibraryViewModel(
 
     fun setFinished(id: Long, finished: Boolean) { viewModelScope.launch { library.setFinished(id, finished) } }
 
+    fun rename(id: Long, title: String) { viewModelScope.launch { library.rename(id, title) } }
+
     fun readingTime(id: Long) = library.readingTime(id)
 
     fun resetReadingTime(id: Long) { viewModelScope.launch { library.resetReadingTime(id) } }
@@ -221,6 +233,7 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<LibraryBook?>(null) }
+    var toRename by remember { mutableStateOf<LibraryBook?>(null) }
     /** Book whose reading time is about to be reset, with that time (for the confirmation). */
     var toResetTime by remember { mutableStateOf<Pair<LibraryBook, Long>?>(null) }
     val context = LocalContext.current
@@ -259,35 +272,53 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                     },
                     actions = {
                         val q = query
-                        if (navigator.canNavigateBack()) {
-                            // A book's page over the shelf (phone): the shelf's controls don't apply to it.
-                        } else if (q != null) {
+                        // A book's page over the shelf (phone): the shelf's own controls don't apply to it.
+                        val onBookPage = navigator.canNavigateBack()
+                        // The book whose page is open (on a tablet, next to the shelf).
+                        val openBook = navigator.currentDestination?.contentKey?.let { id -> shelf?.books?.firstOrNull { it.id == id } }
+                        if (!onBookPage && q != null) {
                             if (q.isNotEmpty()) {
                                 IconButton(onClick = { vm.setQuery("") }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
                             }
                         } else {
-                            IconButton(onClick = { vm.setQuery("") }) {
-                                Icon(Icons.Outlined.Search, stringResource(R.string.shelf_search))
-                            }
-                            IconButton(onClick = { picker.launch(BOOK_PICKER_TYPES) }) {
-                                Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
-                            }
-                            var menu by remember { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { menu = true }) {
-                                    Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
+                            if (!onBookPage) {
+                                IconButton(onClick = { vm.setQuery("") }) {
+                                    Icon(Icons.Outlined.Search, stringResource(R.string.shelf_search))
                                 }
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(if (hideFinished) R.string.shelf_show_finished else R.string.shelf_hide_finished)) },
-                                        leadingIcon = {
-                                            Icon(if (hideFinished) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null)
-                                        },
-                                        onClick = {
-                                            menu = false
-                                            vm.setHideFinished(!hideFinished)
-                                        },
-                                    )
+                                IconButton(onClick = { picker.launch(BOOK_PICKER_TYPES) }) {
+                                    Icon(Icons.Outlined.Add, stringResource(R.string.add_books))
+                                }
+                            }
+                            if (!onBookPage || openBook != null) {
+                                var menu by remember { mutableStateOf(false) }
+                                Box {
+                                    IconButton(onClick = { menu = true }) {
+                                        Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
+                                    }
+                                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                        if (openBook != null) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.book_rename)) },
+                                                leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                                onClick = {
+                                                    menu = false
+                                                    toRename = openBook
+                                                },
+                                            )
+                                        }
+                                        if (!onBookPage) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(if (hideFinished) R.string.shelf_show_finished else R.string.shelf_hide_finished)) },
+                                                leadingIcon = {
+                                                    Icon(if (hideFinished) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null)
+                                                },
+                                                onClick = {
+                                                    menu = false
+                                                    vm.setHideFinished(!hideFinished)
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -401,6 +432,17 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
                 }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    toRename?.let { item ->
+        RenameBookDialog(
+            title = item.book.title,
+            onDismiss = { toRename = null },
+            onRename = { newTitle ->
+                vm.rename(item.id, newTitle)
+                toRename = null
+            },
         )
     }
 
@@ -663,6 +705,32 @@ private fun BookDetails(
             Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.widthIn(max = 720.dp))
         }
     }
+}
+
+/** Asks for a new title, the current one typed in and selected so it can be replaced or edited. */
+@Composable
+private fun RenameBookDialog(title: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+    var value by remember { mutableStateOf(TextFieldValue(title, TextRange(0, title.length))) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val newTitle = value.text.trim()
+    val canSave = newTitle.isNotEmpty() && newTitle != title
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.book_rename)) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                label = { Text(stringResource(R.string.book_rename_label)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (canSave) onRename(newTitle) }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onRename(newTitle) }, enabled = canSave) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /**
