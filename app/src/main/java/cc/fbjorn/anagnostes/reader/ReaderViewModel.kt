@@ -89,6 +89,8 @@ sealed interface ReaderCommand {
     data class GoTo(val locator: Locator, val highlight: Boolean = false) : ReaderCommand
     /** Follow a link from the text the way Readium would have. */
     data class Follow(val link: Link) : ReaderCommand
+    /** Remove the highlight a search result left in the text. */
+    data object ClearHighlight : ReaderCommand
 }
 
 const val MIN_SEARCH_LENGTH = 4
@@ -429,9 +431,11 @@ class ReaderViewModel(
         }
     }
 
+    /** Forgets the search: its results, and the match highlighted in the text. */
     fun clearSearch() {
         searchJob?.cancel()
         _search.value = SearchState()
+        _commands.trySend(ReaderCommand.ClearHighlight)
     }
 
     fun openSearchResult(result: SearchResult) {

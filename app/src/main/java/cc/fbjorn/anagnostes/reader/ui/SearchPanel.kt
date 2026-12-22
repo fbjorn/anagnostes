@@ -63,7 +63,7 @@ import cc.fbjorn.anagnostes.reader.ReaderViewModel
 import cc.fbjorn.anagnostes.reader.SearchResult
 import cc.fbjorn.anagnostes.ui.components.MessagePane
 
-/** Full-text search in the book. Results stay around until a new search, so the reader can come back to them. */
+/** Full-text search in the book. Results stay around until a new search or an emptied field, so the reader can come back to them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchPanel(vm: ReaderViewModel, onBack: () -> Unit) {
@@ -96,6 +96,7 @@ fun SearchPanel(vm: ReaderViewModel, onBack: () -> Unit) {
                         TextField(
                             value = query,
                             onValueChange = {
+                                if (it.isEmpty() && query.isNotEmpty()) vm.clearSearch()
                                 query = it
                                 if (tooShort && it.trim().length >= MIN_SEARCH_LENGTH) tooShort = false
                             },

@@ -198,6 +198,7 @@ class ReaderActivity : FragmentActivity() {
                         when (command) {
                             is ReaderCommand.GoTo -> go(command)
                             is ReaderCommand.Follow -> navigator?.go(command.link, animated = false)
+                            ReaderCommand.ClearHighlight -> navigator?.applyDecorations(emptyList(), group = "search")
                         }
                     }
                 }
