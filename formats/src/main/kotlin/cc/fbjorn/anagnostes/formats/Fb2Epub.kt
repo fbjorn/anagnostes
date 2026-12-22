@@ -33,7 +33,7 @@ object Fb2Epub {
      * Bump when the output changes. Positions saved in an older output may then point elsewhere,
      * so change file names and splitting only when it's worth it.
      */
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** Top-level sections and titled sections down to this depth get files of their own. */
     private const val SPLIT_DEPTH = 2
@@ -770,13 +770,18 @@ object Fb2Epub {
 </container>
 """
 
-    private const val CSS = """h1, h2, h3, h4, h5, h6 { text-align: center; text-indent: 0; hyphens: none; -webkit-hyphens: none; margin: 1em 0 0.75em; page-break-after: avoid; }
+    /**
+     * Has to style plain paragraphs too: Readium's own defaults are left out of files that link a
+     * stylesheet, and the browser's put a blank line between paragraphs.
+     */
+    private const val CSS = """p { margin: 0; text-indent: 1.5em; text-align: justify; }
+h1, h2, h3, h4, h5, h6 { text-align: center; text-indent: 0; hyphens: none; -webkit-hyphens: none; margin: 1em 0 0.75em; page-break-after: avoid; }
 h1.book-title { margin-top: 2em; }
 p.subtitle { text-align: center; text-indent: 0; font-weight: bold; margin: 1em 0 0.5em; hyphens: none; -webkit-hyphens: none; }
 p.empty-line { text-indent: 0; margin: 0; }
 blockquote { margin: 1em 0 1em 1.5em; }
 blockquote.epigraph { margin: 1em 0 1.5em 25%; font-style: italic; }
-blockquote.epigraph p, blockquote.cite p { text-indent: 0; }
+blockquote.epigraph > p:not([class]), blockquote.cite > p:not([class]) { text-indent: 0; margin-bottom: 0.5em; }
 p.text-author { text-align: right; text-indent: 0; font-style: italic; font-weight: bold; }
 p.date { text-align: right; text-indent: 0; font-style: italic; }
 div.poem { margin: 1em 0 1em 2em; }
