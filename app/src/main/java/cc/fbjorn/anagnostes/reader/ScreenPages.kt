@@ -43,7 +43,7 @@ data class PageLayout(
  * stylesheet of converted FB2 books…), so screen pages counted before are counted again. Readium
  * updates are taken care of by its version.
  */
-private const val LAYOUT_VERSION = 2
+private const val LAYOUT_VERSION = 3
 
 /** One locator per screen page, given how many screens each resource of the reading order takes. */
 fun screenPageLocators(readingOrder: List<Link>, counts: List<Int>): List<Locator> {

@@ -6,6 +6,11 @@
     <dimen name="reader_strip_height">28dp</dimen>
     <!-- Extra room between a top display cutout (selfie camera) and the text. -->
     <dimen name="reader_cutout_gap">12dp</dimen>
-    <!-- Overrides Readium's 40dp padding above and below paginated text, to fit more text. -->
-    <dimen name="readium_navigator_epub_vertical_padding">16dp</dimen>
+    <!--
+        Overrides Readium's 40dp padding above and below paginated text. Must stay 0: Readium 3.4
+        applies it only to some pages (those opened from a coroutine, like the hidden page counter's
+        or after a jump from the contents), so page counts wouldn't match the pages on screen.
+        Room around the text is made by ReaderActivity. Also in values-land, as Readium has it there.
+    -->
+    <dimen name="readium_navigator_epub_vertical_padding">0dp</dimen>
 </resources>
