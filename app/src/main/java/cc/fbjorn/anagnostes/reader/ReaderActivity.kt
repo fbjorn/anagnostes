@@ -267,7 +267,7 @@ class ReaderActivity : FragmentActivity() {
                 vm.onScreenPages(null)
                 return@collectLatest
             }
-            vm.onScreenPages(paginator.count(session, layout, navigatorConfiguration(layout.twoColumns)))
+            vm.onScreenPages(paginator.count(session, layout, navigatorConfiguration(layout.twoColumns), vm::onCountingPages))
         }
     }
 

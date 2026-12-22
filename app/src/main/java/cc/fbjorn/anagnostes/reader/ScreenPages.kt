@@ -110,11 +110,24 @@ class ScreenPaginator(
     private val container: FragmentContainerView,
     private val cache: ScreenPagesCache,
 ) {
-    /** Screen pages of each resource in the reading order, from the cache or measured now. */
-    suspend fun count(session: ReaderSession, layout: PageLayout, configuration: EpubNavigatorFragment.Configuration): List<Int> {
+    /**
+     * Screen pages of each resource in the reading order, from the cache or measured now.
+     * [onMeasuring] gets true when measuring starts, which takes a while, and false when it ends or is cancelled.
+     */
+    suspend fun count(
+        session: ReaderSession,
+        layout: PageLayout,
+        configuration: EpubNavigatorFragment.Configuration,
+        onMeasuring: (Boolean) -> Unit,
+    ): List<Int> {
         val readingOrder = session.publication.readingOrder
         cache.get(session.book.id, layout, readingOrder.size)?.let { return it }
-        val counts = measure(session, layout, configuration)
+        onMeasuring(true)
+        val counts = try {
+            measure(session, layout, configuration)
+        } finally {
+            onMeasuring(false)
+        }
         cache.put(session.book.id, layout, counts)
         return counts
     }

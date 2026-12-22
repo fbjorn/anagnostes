@@ -226,6 +226,12 @@ class ReaderViewModel(
         rebuildOutline()
     }
 
+    private val _countingPages = MutableStateFlow(false)
+    /** True while screen pages are being counted: the page numbers shown are from before. */
+    val countingPages: StateFlow<Boolean> = _countingPages.asStateFlow()
+
+    fun onCountingPages(counting: Boolean) { _countingPages.value = counting }
+
     private fun rebuildOutline() {
         val s = session ?: return
         val counts = screenPages

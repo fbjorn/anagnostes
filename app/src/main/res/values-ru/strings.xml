@@ -135,6 +135,7 @@
     <string name="reader_open_failed">Не удалось открыть книгу</string>
     <string name="reader_page_counter">%1$d / %2$d</string>
     <string name="reader_page_of">Страница %1$d из %2$d</string>
+    <string name="reader_counting_pages">Подсчёт страниц</string>
     <string name="reader_page_short">с. %1$d</string>
     <string name="reader_percent">%1$d%%</string>
     <string name="reader_progress_percent">Прочитано %1$d%%</string>

@@ -61,6 +61,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -119,12 +121,13 @@ private fun ReadyOverlay(
 ) {
     val position by vm.position.collectAsStateWithLifecycle()
     val pageBookmarks by vm.pageBookmarks.collectAsStateWithLifecycle()
+    val countingPages by vm.countingPages.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val appSettingsStore = (context.applicationContext as AnagnostesApp).container.appSettings
     val appSettings by appSettingsStore.settings.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
-        PageStrips(position, session.outline.pageCount, colors, bookmarked = pageBookmarks.isNotEmpty())
+        PageStrips(position, session.outline.pageCount, countingPages, colors, bookmarked = pageBookmarks.isNotEmpty())
 
         // Taps outside the menu bars close the menu (the settings panel has its own scrim).
         if (panel == Panel.MENU) {
@@ -161,6 +164,7 @@ private fun ReadyOverlay(
             MenuBottomBar(
                 session = session,
                 position = position,
+                countingPages = countingPages,
                 bookmarked = pageBookmarks.isNotEmpty(),
                 onOpenContents = { vm.showPanel(Panel.CONTENTS) },
                 onGoToPage = vm::goToPage,
@@ -218,9 +222,30 @@ private fun BrightnessIndicator(level: Float?, modifier: Modifier) {
     }
 }
 
+/** A small spinner next to page numbers while pages are being counted. Takes the same room when hidden, so nothing moves. */
+@Composable
+private fun CountingSpinner(visible: Boolean, color: Color) {
+    Box(Modifier.size(10.dp)) {
+        AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
+            val description = stringResource(R.string.reader_counting_pages)
+            CircularProgressIndicator(
+                modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
+                color = color,
+                strokeWidth = 1.5.dp,
+            )
+        }
+    }
+}
+
 /** The X / Y page counter below the text, always visible, with a mark on bookmarked pages. */
 @Composable
-private fun PageStrips(position: ReadingPosition?, pageCount: Int, colors: ReaderColors, bookmarked: Boolean) {
+private fun PageStrips(
+    position: ReadingPosition?,
+    pageCount: Int,
+    countingPages: Boolean,
+    colors: ReaderColors,
+    bookmarked: Boolean,
+) {
     val textColor = Color(colors.text).copy(alpha = 0.55f)
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
         Box(
@@ -237,11 +262,16 @@ private fun PageStrips(position: ReadingPosition?, pageCount: Int, colors: Reade
             }
             val page = position?.page
             if (page != null && pageCount > 0) {
-                Text(
-                    stringResource(R.string.reader_page_counter, page, pageCount),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = textColor,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // As wide as the spinner on the other side, to keep the numbers in the middle.
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        stringResource(R.string.reader_page_counter, page, pageCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = textColor,
+                    )
+                    CountingSpinner(countingPages, textColor)
+                }
             }
         }
     }
@@ -293,6 +323,7 @@ private fun MenuTopBar(
 private fun MenuBottomBar(
     session: ReaderSession,
     position: ReadingPosition?,
+    countingPages: Boolean,
     bookmarked: Boolean,
     onOpenContents: () -> Unit,
     onGoToPage: (Int) -> Unit,
@@ -375,11 +406,14 @@ private fun MenuBottomBar(
                     Modifier.weight(1f).padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
-                        stringResource(R.string.reader_page_of, shownPage, pageCount),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            stringResource(R.string.reader_page_of, shownPage, pageCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        CountingSpinner(countingPages, MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     val percent = if (pageCount > 0) (shownPage * 100f / pageCount).roundToInt() else 0
                     Text(
                         stringResource(R.string.reader_percent, percent),

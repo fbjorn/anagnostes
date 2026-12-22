@@ -133,6 +133,7 @@
     <string name="reader_open_failed">Could not open this book</string>
     <string name="reader_page_counter">%1$d / %2$d</string>
     <string name="reader_page_of">Page %1$d of %2$d</string>
+    <string name="reader_counting_pages">Counting pages</string>
     <string name="reader_page_short">p. %1$d</string>
     <string name="reader_percent">%1$d%%</string>
     <string name="reader_progress_percent">%1$d%% read</string>
