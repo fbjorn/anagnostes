@@ -28,13 +28,17 @@ import java.io.File
 data class PageLayout(
     val width: Int,
     val height: Int,
+    /** The system's display size: the same pixels hold less text when it's larger. */
+    val densityDpi: Int,
+    /** The system's font size, which WebView can apply on top of the reader's own. */
+    val fontScale: Float,
     val twoColumns: Boolean,
     val prefs: EpubPreferences,
 ) {
     val scroll: Boolean get() = prefs.scroll == true
 
     fun id(serializer: EpubPreferencesSerializer): String =
-        "v$LAYOUT_VERSION|readium ${BuildConfig.READIUM_VERSION}|${width}x$height|${if (twoColumns) 2 else 1}|" +
+        "v$LAYOUT_VERSION|readium ${BuildConfig.READIUM_VERSION}|${width}x$height@$densityDpi|font $fontScale|${if (twoColumns) 2 else 1}|" +
             serializer.serialize(prefs.copy(theme = null, backgroundColor = null, textColor = null))
 }
 

@@ -231,6 +231,8 @@ class ReaderActivity : FragmentActivity() {
             systemNight = newConfig.isNight
             followSystemNight()
         }
+        // The display size can change without the text area's size in pixels changing.
+        updatePageLayout()
         // The column layout is fixed when the navigator is created (Readium CSS properties), so
         // rebuild it at the current position when folding/unfolding or rotating changes it.
         val session = (vm.state.value as? ReaderState.Ready)?.session ?: return
@@ -248,7 +250,10 @@ class ReaderActivity : FragmentActivity() {
         val width = c.width - c.paddingLeft - c.paddingRight
         val height = c.height - c.paddingTop - c.paddingBottom
         if (width <= 0 || height <= 0 || navigator == null) return
-        pageLayout.value = PageLayout(width, height, twoColumns, vm.settings.value.epub)
+        val config = resources.configuration
+        pageLayout.value = PageLayout(
+            width, height, config.densityDpi, config.fontScale, twoColumns, vm.settings.value.epub,
+        )
     }
 
     /**
