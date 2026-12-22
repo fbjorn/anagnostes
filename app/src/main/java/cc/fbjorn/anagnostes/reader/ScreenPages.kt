@@ -38,7 +38,7 @@ data class PageLayout(
     val scroll: Boolean get() = prefs.scroll == true
 
     fun id(serializer: EpubPreferencesSerializer): String =
-        "v$LAYOUT_VERSION|readium ${BuildConfig.READIUM_VERSION}|${width}x$height@$densityDpi|font $fontScale|${if (twoColumns) 2 else 1}|" +
+        "v$LAYOUT_VERSION|scan ${InlineHeadings.VERSION}|readium ${BuildConfig.READIUM_VERSION}|${width}x$height@$densityDpi|font $fontScale|${if (twoColumns) 2 else 1}|" +
             serializer.serialize(prefs.copy(theme = null, backgroundColor = null, textColor = null))
 }
 
@@ -47,7 +47,39 @@ data class PageLayout(
  * stylesheet of converted FB2 books…), so screen pages counted before are counted again. Readium
  * updates are taken care of by its version.
  */
-private const val LAYOUT_VERSION = 3
+private const val LAYOUT_VERSION = 4
+
+/**
+ * A book as laid out on the screen: how many screens each resource of the reading order takes, and
+ * on which screen of its resource (from 0) each heading and anchor of the [BookScan] is, in the
+ * scan's order; null for those not found on the page.
+ */
+data class ScreenPages(
+    val counts: List<Int>,
+    val headings: List<Int?> = emptyList(),
+    val anchors: List<Int?> = emptyList(),
+) {
+    /**
+     * [scan] with the headings' and anchors' progressions at the start of the screen they're on,
+     * instead of guessed from where they are in the file: text doesn't fill all screens equally.
+     * [hrefs] are those of the reading order, without fragments.
+     */
+    fun locate(scan: BookScan, hrefs: List<String>): BookScan {
+        val countByHref = hrefs.zip(counts).toMap()
+        fun progression(href: String, screen: Int?): Double? {
+            val count = countByHref[href.substringBefore('#')] ?: return null
+            return screen?.let { it.coerceIn(0, (count - 1).coerceAtLeast(0)).toDouble() / count.coerceAtLeast(1) }
+        }
+        return BookScan(
+            headings = scan.headings.mapIndexed { i, h ->
+                progression(h.href, headings.getOrNull(i))?.let { h.copy(progression = it) } ?: h
+            },
+            anchors = scan.anchors.mapIndexed { i, a ->
+                progression(a.href, anchors.getOrNull(i))?.let { a.copy(progression = it) } ?: a
+            },
+        )
+    }
+}
 
 /** One locator per screen page, given how many screens each resource of the reading order takes. */
 fun screenPageLocators(readingOrder: List<Link>, counts: List<Int>): List<Locator> {
@@ -71,23 +103,35 @@ fun screenPageLocators(readingOrder: List<Link>, counts: List<Int>): List<Locato
     return result
 }
 
-/** Screen pages per resource already counted, by book and [PageLayout], kept on disk. */
+/** [ScreenPages] already counted, by book and [PageLayout], kept on disk. */
 class ScreenPagesCache(private val dir: File) {
     private val serializer = EpubPreferencesSerializer()
 
-    suspend fun get(bookId: Long, layout: PageLayout, resources: Int): List<Int>? = withContext(Dispatchers.IO) {
-        val json = read(bookId) ?: return@withContext null
-        val array = json.optJSONArray(layout.id(serializer)) ?: return@withContext null
-        List(array.length()) { array.getInt(it) }.takeIf { it.size == resources }
+    suspend fun get(bookId: Long, layout: PageLayout, resources: Int, scan: BookScan): ScreenPages? = withContext(Dispatchers.IO) {
+        val json = read(bookId)?.optJSONObject(layout.id(serializer)) ?: return@withContext null
+        val pages = ScreenPages(
+            counts = json.optJSONArray("counts")?.toInts()?.map { it ?: 1 } ?: return@withContext null,
+            headings = json.optJSONArray("headings")?.toInts().orEmpty(),
+            anchors = json.optJSONArray("anchors")?.toInts().orEmpty(),
+        )
+        pages.takeIf {
+            it.counts.size == resources && it.headings.size == scan.headings.size && it.anchors.size == scan.anchors.size
+        }
     }
 
-    suspend fun put(bookId: Long, layout: PageLayout, counts: List<Int>) = withContext(Dispatchers.IO) {
+    suspend fun put(bookId: Long, layout: PageLayout, pages: ScreenPages) = withContext(Dispatchers.IO) {
         val json = read(bookId) ?: JSONObject()
         val id = layout.id(serializer)
         json.remove(id)
         // Keys keep their insertion order: drop the oldest layouts.
         while (json.length() >= MAX_LAYOUTS) json.remove(json.keys().next())
-        json.put(id, JSONArray(counts))
+        json.put(
+            id,
+            JSONObject()
+                .put("counts", JSONArray(pages.counts))
+                .put("headings", JSONArray(pages.headings))
+                .put("anchors", JSONArray(pages.anchors)),
+        )
         dir.mkdirs()
         runCatching { File(dir, "$bookId.json").writeText(json.toString()) }
     }
@@ -100,8 +144,10 @@ class ScreenPagesCache(private val dir: File) {
     }
 }
 
+private fun JSONArray.toInts(): List<Int?> = List(length()) { if (isNull(it)) null else getInt(it) }
+
 /**
- * Counts how many screens each resource takes, by opening the book in a second Readium navigator
+ * Counts how many screens each resource takes and finds the ones headings are on, by opening the book in a second Readium navigator
  * laid out like the visible one but never shown ([container], under the real one, fully transparent),
  * and going through it resource by resource.
  */
@@ -111,32 +157,34 @@ class ScreenPaginator(
     private val cache: ScreenPagesCache,
 ) {
     /**
-     * Screen pages of each resource in the reading order, from the cache or measured now.
+     * Screen pages of each resource in the reading order and of what [scan] found, from the cache or measured now.
      * [onMeasuring] gets true when measuring starts, which takes a while, and false when it ends or is cancelled.
      */
     suspend fun count(
         session: ReaderSession,
+        scan: BookScan,
         layout: PageLayout,
         configuration: EpubNavigatorFragment.Configuration,
         onMeasuring: (Boolean) -> Unit,
-    ): List<Int> {
+    ): ScreenPages {
         val readingOrder = session.publication.readingOrder
-        cache.get(session.book.id, layout, readingOrder.size)?.let { return it }
+        cache.get(session.book.id, layout, readingOrder.size, scan)?.let { return it }
         onMeasuring(true)
-        val counts = try {
-            measure(session, layout, configuration)
+        val pages = try {
+            measure(session, scan, layout, configuration)
         } finally {
             onMeasuring(false)
         }
-        cache.put(session.book.id, layout, counts)
-        return counts
+        cache.put(session.book.id, layout, pages)
+        return pages
     }
 
     private suspend fun measure(
         session: ReaderSession,
+        scan: BookScan,
         layout: PageLayout,
         configuration: EpubNavigatorFragment.Configuration,
-    ): List<Int> {
+    ): ScreenPages {
         val readingOrder = session.publication.readingOrder
         val events = Channel<Pair<Locator, Int>>(Channel.UNLIMITED)
         val listener = object : EpubNavigatorFragment.PaginationListener {
@@ -156,11 +204,26 @@ class ScreenPaginator(
         fm.commitNow(allowStateLoss = true) { add(container.id, fragment, TAG) }
         try {
             val counts = ArrayList<Int?>(readingOrder.size)
+            val headings = arrayOfNulls<Int>(scan.headings.size)
+            val anchors = arrayOfNulls<Int>(scan.anchors.size)
+            val headingsByHref = scan.headings.indices.groupBy { scan.headings[it].href.substringBefore('#') }
+            val anchorsByHref = scan.anchors.indices.groupBy { scan.anchors[it].href.substringBefore('#') }
             readingOrder.forEachIndexed { i, link ->
                 if (i > 0) fragment.go(link, animated = false)
-                counts += awaitPages(events, link)
+                val pages = awaitPages(events, link)
+                counts += pages
+                if (pages == null) return@forEachIndexed
+                val href = link.url().removeFragment().toString()
+                val inHeadings = headingsByHref[href].orEmpty()
+                val inAnchors = anchorsByHref[href].orEmpty()
+                if (inHeadings.isEmpty() && inAnchors.isEmpty()) return@forEachIndexed
+                val screens = findScreens(
+                    fragment, pages, inHeadings.map { scan.headings[it] }, inAnchors.map { scan.anchors[it] },
+                )
+                inHeadings.forEachIndexed { k, h -> headings[h] = screens.getOrNull(k) }
+                inAnchors.forEachIndexed { k, a -> anchors[a] = screens.getOrNull(inHeadings.size + k) }
             }
-            return fillGaps(counts, session, readingOrder)
+            return ScreenPages(fillGaps(counts, session, readingOrder), headings.toList(), anchors.toList())
         } finally {
             events.close()
             if (!activity.isDestroyed && fragment.isAdded) fm.commitNow(allowStateLoss = true) { remove(fragment) }
@@ -186,6 +249,25 @@ class ScreenPaginator(
         return pages
     }
 
+    /**
+     * Screens (from 0) of the resource shown by [fragment], [pages] long, that [headings] then
+     * [anchors] are on; null for those not found.
+     */
+    private suspend fun findScreens(
+        fragment: EpubNavigatorFragment,
+        pages: Int,
+        headings: List<InlineHeading>,
+        anchors: List<TocAnchor>,
+    ): List<Int?> {
+        val targets = JSONArray()
+        headings.forEach {
+            targets.put(JSONObject().put("before", it.before).put("text", it.highlight).put("after", it.after))
+        }
+        anchors.forEach { targets.put(JSONObject().put("id", it.id)) }
+        val result = fragment.evaluateJavascript("($FIND_SCREENS_JS)($targets, $pages)") ?: return emptyList()
+        return runCatching { JSONArray(result).toInts() }.getOrDefault(emptyList())
+    }
+
     /** Resources that didn't load: estimated from their Readium positions, at the book's average. */
     private fun fillGaps(counts: List<Int?>, session: ReaderSession, readingOrder: List<Link>): List<Int> {
         if (counts.all { it != null }) return counts.map { it!! }
@@ -201,5 +283,67 @@ class ScreenPaginator(
         const val TAG = "page_counter"
         const val LOAD_TIMEOUT_MS = 15_000L
         const val SETTLE_MS = 250L
+
+        /**
+         * Elements are found by id, headings by their text and the text around it: most have no id.
+         * Spaces are left out of the comparison, parsers don't keep them all alike. Headings come in
+         * the order of the text, so each is looked for after the one before.
+         */
+        val FIND_SCREENS_JS = """
+            function (targets, pages) {
+              var root = document.scrollingElement || document.documentElement;
+              var width = root.scrollWidth / pages;
+              function screenOf(rect) {
+                var x = rect.left + window.scrollX;
+                return Math.max(0, Math.min(pages - 1, Math.floor((x + 1) / width)));
+              }
+              function squeeze(s) { return s.replace(/\s+/g, ''); }
+              var text = '', nodes = [], starts = [];
+              var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+              while (walker.nextNode()) {
+                var t = squeeze(walker.currentNode.data);
+                if (!t) continue;
+                nodes.push(walker.currentNode);
+                starts.push(text.length);
+                text += t;
+              }
+              function rectAt(offset) {
+                var lo = 0, hi = starts.length - 1;
+                while (lo < hi) {
+                  var mid = (lo + hi + 1) >> 1;
+                  if (starts[mid] <= offset) lo = mid; else hi = mid - 1;
+                }
+                var data = nodes[lo].data, left = offset - starts[lo];
+                for (var i = 0; i < data.length; i++) {
+                  if (/\s/.test(data[i])) continue;
+                  if (left-- > 0) continue;
+                  var range = document.createRange();
+                  range.setStart(nodes[lo], i);
+                  range.setEnd(nodes[lo], i + 1);
+                  return range.getClientRects()[0] || null;
+                }
+                return null;
+              }
+              var from = 0;
+              return targets.map(function (target) {
+                try {
+                  if (target.id !== undefined) {
+                    var element = document.getElementById(target.id) || document.getElementsByName(target.id)[0];
+                    if (!element) return null;
+                    return screenOf(element.getClientRects()[0] || element.getBoundingClientRect());
+                  }
+                  var before = squeeze(target.before);
+                  var quote = before + squeeze(target.text) + squeeze(target.after);
+                  var at = text.indexOf(quote, Math.max(0, from - before.length));
+                  if (at < 0) return null;
+                  from = at + before.length;
+                  var rect = rectAt(from);
+                  return rect ? screenOf(rect) : null;
+                } catch (e) {
+                  return null;
+                }
+              });
+            }
+        """.trimIndent()
     }
 }

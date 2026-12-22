@@ -158,8 +158,7 @@ class BookOutline(
     /** 1-based page at a 0..1 progression in a resource. */
     private fun pageIn(href: String, progression: Double): Int? = pagesByHref[href]?.let {
         val count = it.last - it.first + 1
-        // A hair over, so a page start computed as k / count in floating point still lands on page k.
-        it.first + (progression * count + 1e-6).toInt().coerceIn(0, count - 1) + 1
+        it.first + pageIndexAt(progression, count) + 1
     }
 
     private fun inlineEntry(h: InlineHeading, resource: Link, depth: Int): TocEntry {
@@ -252,6 +251,11 @@ class BookOutline(
         return current
     }
 }
+
+/** Which of [count] equal pages (from 0) a 0..1 progression is on. */
+internal fun pageIndexAt(progression: Double, count: Int): Int =
+    // A hair over, so a page start computed as k / count in floating point still lands on page k.
+    (progression * count + 1e-6).toInt().coerceIn(0, count - 1)
 
 private val SPACES = Regex("\\s+")
 

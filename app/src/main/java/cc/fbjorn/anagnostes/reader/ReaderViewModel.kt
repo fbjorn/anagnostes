@@ -9,6 +9,7 @@ import cc.fbjorn.anagnostes.data.db.BookEntity
 import cc.fbjorn.anagnostes.data.db.BookmarkDao
 import cc.fbjorn.anagnostes.data.db.BookmarkEntity
 import cc.fbjorn.anagnostes.data.db.ReadingSessionDao
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -163,9 +164,10 @@ class ReaderViewModel(
 
     private val session: ReaderSession? get() = (_state.value as? ReaderState.Ready)?.session
 
-    /** What the outline is built from: headings found in the text, and screen pages per resource once counted. */
+    /** What the outline is built from: headings found in the text, and screen pages once counted. */
     private var scan = BookScan()
-    private var screenPages: List<Int>? = null
+    private var screenPages: ScreenPages? = null
+    private val scanned = CompletableDeferred<Unit>()
     private var outlineJob: Job? = null
 
     init {
@@ -203,6 +205,7 @@ class ReaderViewModel(
                 ReaderSession(book, publication, positions, outline, initial, EpubNavigatorFactory(publication)),
             )
             if (cachedScan == null) findInlineHeadings()
+            scanned.complete(Unit)
         }
     }
 
@@ -218,13 +221,19 @@ class ReaderViewModel(
         rebuildOutline()
     }
 
+    /** What was found in the book's text, once it has been looked through. */
+    suspend fun awaitScan(): BookScan {
+        scanned.await()
+        return scan
+    }
+
     /**
-     * Screen pages per resource of the reading order, counted for the current screen and text
+     * Screen pages of the book, counted for the current screen and text
      * settings; null to go back to Readium positions (scrolling mode, where there are no screens).
      */
-    fun onScreenPages(counts: List<Int>?) {
-        if (counts == screenPages) return
-        screenPages = counts
+    fun onScreenPages(pages: ScreenPages?) {
+        if (pages == screenPages) return
+        screenPages = pages
         rebuildOutline()
     }
 
@@ -236,13 +245,19 @@ class ReaderViewModel(
 
     private fun rebuildOutline() {
         val s = session ?: return
-        val counts = screenPages
+        val screens = screenPages
         val found = scan
         outlineJob?.cancel()
         outlineJob = viewModelScope.launch {
             val outline = withContext(Dispatchers.Default) {
-                val pages = counts?.let { screenPageLocators(s.publication.readingOrder, it) } ?: s.positions
-                BookOutline(pages, s.publication.tableOfContents, s.publication.readingOrder, found, readiumPositions = counts == null)
+                val readingOrder = s.publication.readingOrder
+                BookOutline(
+                    positions = screens?.let { screenPageLocators(readingOrder, it.counts) } ?: s.positions,
+                    tableOfContents = s.publication.tableOfContents,
+                    readingOrder = readingOrder,
+                    scan = screens?.locate(found, readingOrder.map { it.url().removeFragment().toString() }) ?: found,
+                    readiumPositions = screens == null,
+                )
             }
             // The navigator is already up and only made once, so a new session only refreshes the overlay.
             session?.let { _state.value = ReaderState.Ready(it.withOutline(outline)) }

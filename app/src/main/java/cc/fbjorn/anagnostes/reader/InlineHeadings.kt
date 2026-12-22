@@ -31,7 +31,7 @@ data class InlineHeading(
     /** Href of the reading-order resource, as Readium gives it. */
     val href: String,
     val title: String,
-    /** Where it starts in the resource, 0..1 by bytes, like Readium positions. */
+    /** Where it starts in the resource, 0..1 by bytes, like Readium positions; see [ScreenPages.locate] for its screen. */
     val progression: Double,
     /** The element's id, when it has one. */
     val id: String? = null,
