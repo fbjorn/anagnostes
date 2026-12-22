@@ -217,7 +217,12 @@ class LibraryViewModel(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
+fun LibraryScreen(
+    onBrowseCatalogs: () -> Unit,
+    /** The shelf itself was asked for: an open book page closes, then [onShelfShown] is called. */
+    shelfRequested: Boolean,
+    onShelfShown: () -> Unit,
+) {
     val vm = appViewModel { LibraryViewModel(it.library, it.importer, it.shelfPrefs, it.appScope) }
     val shelf by vm.shelf.collectAsStateWithLifecycle()
     val hideFinished by vm.hideFinished.collectAsStateWithLifecycle()
@@ -233,6 +238,11 @@ fun LibraryScreen(onBrowseCatalogs: () -> Unit) {
         }
     }
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
+    LaunchedEffect(shelfRequested) {
+        if (!shelfRequested) return@LaunchedEffect
+        while (navigator.canNavigateBack()) navigator.navigateBack()
+        onShelfShown()
+    }
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<LibraryBook?>(null) }
     var toRename by remember { mutableStateOf<LibraryBook?>(null) }

@@ -29,6 +29,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cc.fbjorn.anagnostes.AnagnostesApp
+import cc.fbjorn.anagnostes.MainActivity
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.reader.ui.ReaderScreen
 import kotlinx.coroutines.Job
@@ -141,7 +142,7 @@ class ReaderActivity : FragmentActivity() {
         root.addView(paperTexture, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(
             ComposeView(this).apply {
-                setContent { ReaderScreen(vm, onClose = ::finish) }
+                setContent { ReaderScreen(vm, onClose = ::openShelf) }
             },
             FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT),
         )
@@ -205,6 +206,17 @@ class ReaderActivity : FragmentActivity() {
             }
         }
     }
+
+    /** Opened again, by the widget, with a book already open: the same one just stays where it is. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getLongExtra(EXTRA_BOOK_ID, -1) == this.intent.getLongExtra(EXTRA_BOOK_ID, -1)) return
+        finish()
+        startActivity(intent)
+    }
+
+    /** Leaves for the shelf, whatever tab or book page the reader was opened over. */
+    private fun openShelf() = MainActivity.openShelf(this)
 
     override fun onResume() {
         super.onResume()

@@ -62,6 +62,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -153,9 +154,11 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(forward: Bool
 /**
  * Root of the UI. [NavigationSuiteScaffold] shows a bottom bar on phones and a navigation
  * rail on unfolded foldables / tablets, switching live when the window size changes.
+ *
+ * [shelfRequested] brings up the shelf from wherever the app was; [onShelfShown] is called once it shows.
  */
 @Composable
-fun AnagnostesRoot() {
+fun AnagnostesRoot(shelfRequested: Boolean, onShelfShown: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
@@ -215,7 +218,11 @@ fun AnagnostesRoot() {
             predictivePopExitTransition = { exit(forward = false) },
         ) {
             composable<LibraryRoute> {
-                LibraryScreen(onBrowseCatalogs = { navController.navigateTopLevel(CatalogsGraph) })
+                LibraryScreen(
+                    onBrowseCatalogs = { navController.navigateTopLevel(CatalogsGraph) },
+                    shelfRequested = shelfRequested,
+                    onShelfShown = onShelfShown,
+                )
             }
             composable<StatsRoute> { StatsScreen() }
             composable<SettingsRoute> { SettingsScreen() }
@@ -253,6 +260,10 @@ fun AnagnostesRoot() {
        }
        if (pill) PillNavigationBar(tabs, current)
       }
+    }
+    // After NavHost, which sets the graph.
+    LaunchedEffect(shelfRequested) {
+        if (shelfRequested && navController.currentDestination.topLevel != TopLevel.LIBRARY) navController.navigateTopLevel(LibraryRoute)
     }
 }
 

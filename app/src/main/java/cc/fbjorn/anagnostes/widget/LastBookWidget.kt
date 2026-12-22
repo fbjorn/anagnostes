@@ -70,17 +70,19 @@ class LastBookWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_authors, book?.authors.orEmpty())
                 views.setViewVisibility(R.id.widget_authors, if (book?.authors.isNullOrBlank()) View.GONE else View.VISIBLE)
             }
-            val intent = if (book != null) {
-                ReaderActivity.intent(context, book.id)
-            } else {
-                Intent(context, MainActivity::class.java)
-            }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // The book opens over the app, as from the shelf, so there is a shelf to go back to.
+            // With an action of its own: Android ignores an intent equal to the one that started the task,
+            // which older versions of the widget did with the reader's.
+            val intents = listOfNotNull(
+                MainActivity.launchIntent(context),
+                book?.let { ReaderActivity.intent(context, it.id).setAction(Intent.ACTION_VIEW) },
+            )
             views.setOnClickPendingIntent(
                 R.id.widget_root,
-                PendingIntent.getActivity(
+                PendingIntent.getActivities(
                     context,
                     0,
-                    intent,
+                    intents.toTypedArray(),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 ),
             )

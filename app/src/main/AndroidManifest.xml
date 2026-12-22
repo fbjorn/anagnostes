@@ -70,9 +70,11 @@
             </intent-filter>
         </activity>
 
+        <!-- singleTop: the widget must not open a second reader over the one already open. -->
         <activity
             android:name=".reader.ReaderActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode" />
         <activity

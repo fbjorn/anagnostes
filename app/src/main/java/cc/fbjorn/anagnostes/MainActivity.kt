@@ -1,5 +1,9 @@
 package cc.fbjorn.anagnostes
 
+import android.app.Activity
+import android.app.ActivityManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -12,6 +16,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.data.ThemeMode
@@ -22,6 +28,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    /** Set when the shelf was asked for (see [openShelf]), until it shows. */
+    private var shelfRequested by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -47,13 +56,14 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             AnagnostesTheme(darkTheme = dark) {
-                AnagnostesRoot()
+                AnagnostesRoot(shelfRequested, onShelfShown = { shelfRequested = false })
             }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_SHELF, false)) shelfRequested = true
         handleIncomingBooks(intent)
     }
 
@@ -78,6 +88,31 @@ class MainActivity : ComponentActivity() {
             val message = container.importer.summarize(results)
             withContext(Dispatchers.Main) {
                 Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    companion object {
+        private const val EXTRA_SHELF = "shelf"
+
+        /** The same intent as the launcher's: brings the app back as it was, or starts it. */
+        fun launchIntent(context: Context): Intent = Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /** Leaves [from] for the shelf itself, not the tab or book page last seen, and closes everything above it. */
+        fun openShelf(from: Activity) {
+            val launch = launchIntent(from)
+            val task = from.getSystemService(ActivityManager::class.java).appTasks.firstOrNull { it.taskInfo?.taskId == from.taskId }
+            if (task == null || task.taskInfo?.baseIntent?.filterEquals(launch) == true) {
+                from.startActivity(
+                    launch.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_SHELF, true),
+                )
+                from.finish()
+            } else {
+                // A task not started by [launchIntent] (e.g. by the widget in older versions) would get
+                // another copy of the app on every tap on the widget: replace it with a proper one.
+                from.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
+                task.finishAndRemoveTask()
             }
         }
     }
