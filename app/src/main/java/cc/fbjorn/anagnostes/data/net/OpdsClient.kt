@@ -8,10 +8,14 @@ import cc.fbjorn.anagnostes.opds.OpdsLink
 import cc.fbjorn.anagnostes.opds.OpdsParseException
 import cc.fbjorn.anagnostes.opds.OpdsParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /** Errors shown to the user when talking to a catalog. */
 sealed class OpdsError(message: String, cause: Throwable? = null) : Exception(message, cause) {
@@ -23,9 +27,15 @@ sealed class OpdsError(message: String, cause: Throwable? = null) : Exception(me
     class Network(cause: IOException) : OpdsError(cause.message ?: cause.javaClass.simpleName, cause)
 }
 
-class OpdsClient(private val http: OkHttpClient, private val auth: AuthRegistry) {
+class OpdsClient(
+    private val http: OkHttpClient,
+    private val auth: AuthRegistry,
+    /** Pauses before each repeat of a failed request; as many repeats as there are pauses. */
+    private val retryDelaysMs: List<Long> = listOf(2_000, 5_000, 10_000),
+) {
 
-    suspend fun fetchFeed(url: String): OpdsFeed = fetchFeed(url, http)
+    /** With [retry], failures that may pass by themselves (timeouts, an overloaded server) are tried again, see [retryDelaysMs]. */
+    suspend fun fetchFeed(url: String, retry: Boolean = true): OpdsFeed = fetchFeed(url, http, retry)
 
     /**
      * Fetches a feed with credentials that are not stored yet (used to test a server before saving).
@@ -35,11 +45,11 @@ class OpdsClient(private val http: OkHttpClient, private val auth: AuthRegistry)
         val builder = http.newBuilder().apply { interceptors().remove(auth.preemptiveInterceptor) }
         val temp = username?.takeIf { it.isNotBlank() }?.let { AuthRegistry.temporaryAuthenticator(url, it, password.orEmpty()) }
         builder.authenticator(temp ?: okhttp3.Authenticator.NONE)
-        return fetchFeed(url, builder.build())
+        return fetchFeed(url, builder.build(), retry = false)
     }
 
-    private suspend fun fetchFeed(url: String, client: OkHttpClient): OpdsFeed {
-        val (bytes, finalUrl) = get(url, ACCEPT_FEED, client)
+    private suspend fun fetchFeed(url: String, client: OkHttpClient, retry: Boolean): OpdsFeed {
+        val (bytes, finalUrl) = get(url, ACCEPT_FEED, client, retry)
         return withContext(Dispatchers.Default) {
             try {
                 OpdsParser.parseFeed(bytes, finalUrl)
@@ -55,10 +65,10 @@ class OpdsClient(private val http: OkHttpClient, private val auth: AuthRegistry)
      * Turns a feed's search link into an absolute URL template with a `{searchTerms}` placeholder.
      * OpenSearch description documents are downloaded and parsed.
      */
-    suspend fun resolveSearchTemplate(link: OpdsLink, client: OkHttpClient = http): String? {
+    suspend fun resolveSearchTemplate(link: OpdsLink, retry: Boolean = false): String? {
         if (link.href.contains("{searchTerms}")) return link.href
         if (MimeTypes.normalize(link.type) != MimeTypes.OPENSEARCH && link.type != null) return null
-        val (bytes, finalUrl) = get(link.href, "application/opensearchdescription+xml, application/xml;q=0.9, */*;q=0.5", client)
+        val (bytes, finalUrl) = get(link.href, "application/opensearchdescription+xml, application/xml;q=0.9, */*;q=0.5", http, retry)
         return withContext(Dispatchers.Default) {
             try {
                 OpdsParser.parseOpenSearch(bytes, finalUrl).bestTemplate
@@ -67,6 +77,28 @@ class OpdsClient(private val http: OkHttpClient, private val auth: AuthRegistry)
             }
         }
     }
+
+    private suspend fun get(url: String, accept: String, client: OkHttpClient, retry: Boolean): Pair<ByteArray, String> {
+        if (retry) {
+            for (pause in retryDelaysMs) {
+                try {
+                    return get(url, accept, client)
+                } catch (e: OpdsError) {
+                    if (!e.mayPass) throw e
+                }
+                delay(pause)
+            }
+        }
+        return get(url, accept, client)
+    }
+
+    /** Whether the same request may succeed a little later. Not without a network, nor with a wrong address or certificate. */
+    private val OpdsError.mayPass: Boolean
+        get() = when (this) {
+            is OpdsError.Network -> cause !is UnknownHostException && cause !is SSLHandshakeException && cause !is SSLPeerUnverifiedException
+            is OpdsError.Http -> code in 502..504
+            else -> false
+        }
 
     private suspend fun get(url: String, accept: String, client: OkHttpClient): Pair<ByteArray, String> {
         auth.awaitReady()

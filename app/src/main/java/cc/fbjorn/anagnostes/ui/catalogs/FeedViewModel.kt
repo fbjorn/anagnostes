@@ -7,10 +7,12 @@ import cc.fbjorn.anagnostes.data.LibraryRepository
 import cc.fbjorn.anagnostes.data.ServerRepository
 import cc.fbjorn.anagnostes.data.db.CatalogBookmarkEntity
 import cc.fbjorn.anagnostes.data.net.OpdsClient
+import cc.fbjorn.anagnostes.opds.Flibusta
 import cc.fbjorn.anagnostes.opds.OpdsEntry
 import cc.fbjorn.anagnostes.opds.OpdsFeed
 import cc.fbjorn.anagnostes.opds.OpdsLink
 import cc.fbjorn.anagnostes.opds.OpenSearch
+import cc.fbjorn.anagnostes.opds.TypedSearch
 import cc.fbjorn.anagnostes.opds.mergeEntries
 import cc.fbjorn.anagnostes.ui.FeedRoute
 import cc.fbjorn.anagnostes.ui.components.CancelledByUser
@@ -28,8 +30,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** A request in flight: what is being fetched and since when (shown to the user). */
-data class PendingRequest(val url: String, val startedAt: Long = System.currentTimeMillis())
+/** A request in flight and since when (shown to the user). */
+data class PendingRequest(val startedAt: Long = System.currentTimeMillis())
 
 data class FeedState(
     /** First page of the feed: title, links, facets, search. */
@@ -45,9 +47,11 @@ data class FeedState(
     /** Resolving the search template (may download an OpenSearch description). */
     val preparingSearch: Boolean = false,
     val serverSearchTemplate: String? = null,
+    /** Separate searches for books and for authors, in catalogs known to have them. */
+    val typedSearch: TypedSearch? = null,
     val message: FeedMessage? = null,
 ) {
-    val canSearch: Boolean get() = feed?.searchLink != null || serverSearchTemplate != null
+    val canSearch: Boolean get() = feed?.searchLink != null || serverSearchTemplate != null || typedSearch != null
     /** Anything at all is happening on the network: drives the top progress bar. */
     val busy: Boolean get() = loading != null || loadingMore != null || preparingSearch
 }
@@ -94,7 +98,9 @@ class FeedViewModel(
     init {
         viewModelScope.launch {
             servers.observe(route.serverId).collect { server ->
-                _state.update { it.copy(serverSearchTemplate = server?.searchTemplate) }
+                _state.update {
+                    it.copy(serverSearchTemplate = server?.searchTemplate, typedSearch = server?.let { s -> Flibusta.typedSearch(s.url) })
+                }
             }
         }
         load()
@@ -103,7 +109,7 @@ class FeedViewModel(
     fun load() {
         loadJob?.cancel()
         moreJob?.cancel()
-        _state.update { it.copy(loading = PendingRequest(route.url), error = null, loadMoreError = null, loadingMore = null) }
+        _state.update { it.copy(loading = PendingRequest(), error = null, loadMoreError = null, loadingMore = null) }
         loadJob = viewModelScope.launch {
             try {
                 val feed = client.fetchFeed(route.url)
@@ -129,7 +135,7 @@ class FeedViewModel(
         val s = _state.value
         val next = s.nextUrl ?: return
         if (s.loadingMore != null || s.loading != null) return
-        _state.update { it.copy(loadingMore = PendingRequest(next), loadMoreError = null) }
+        _state.update { it.copy(loadingMore = PendingRequest(), loadMoreError = null) }
         moreJob = viewModelScope.launch {
             try {
                 val page = client.fetchFeed(next)
@@ -160,8 +166,9 @@ class FeedViewModel(
         searchJob = viewModelScope.launch {
             val template = try {
                 feedSearchTemplate
-                    ?: _state.value.feed?.searchLink?.let { client.resolveSearchTemplate(it) }?.also { feedSearchTemplate = it }
+                    ?: _state.value.feed?.searchLink?.let { client.resolveSearchTemplate(it, retry = true) }?.also { feedSearchTemplate = it }
                     ?: _state.value.serverSearchTemplate
+                    ?: _state.value.typedSearch?.booksTemplate
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

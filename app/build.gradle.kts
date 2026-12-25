@@ -151,6 +151,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    // A real XmlPullParser in place of android.jar's stub.
+    testImplementation(libs.kxml2)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

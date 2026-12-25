@@ -34,12 +34,15 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,6 +93,8 @@ import cc.fbjorn.anagnostes.data.net.OpdsError
 import cc.fbjorn.anagnostes.opds.MimeTypes
 import cc.fbjorn.anagnostes.opds.OpdsEntry
 import cc.fbjorn.anagnostes.opds.OpdsLink
+import cc.fbjorn.anagnostes.opds.OpenSearch
+import cc.fbjorn.anagnostes.opds.TypedSearch
 import cc.fbjorn.anagnostes.ui.FeedRoute
 import cc.fbjorn.anagnostes.ui.appViewModel
 import cc.fbjorn.anagnostes.ui.components.BookCover
@@ -217,6 +222,13 @@ fun FeedScreen(
                         }
                     },
                 )
+                val typedSearch = state.typedSearch
+                if (searchMode && typedSearch != null) {
+                    TypedSearchButtons(typedSearch, enabled = query.isNotBlank()) { template ->
+                        searchMode = false
+                        onOpenSearch(OpenSearch.expand(template, query), query.trim())
+                    }
+                }
                 // Visible whenever any request runs while content is already on screen.
                 // (Before the first page arrives the full-screen LoadingPane is shown instead.)
                 if ((state.busy && state.feed != null) || state.preparingSearch) {
@@ -236,7 +248,6 @@ fun FeedScreen(
                     } else {
                         stringResource(R.string.loading_catalog, title)
                     },
-                    url = loading.url,
                     startedAt = loading.startedAt,
                     onCancel = vm::cancel,
                 )
@@ -309,6 +320,26 @@ fun FeedScreen(
             },
             onRemove = { vm.removeBookmark(it.id) },
         )
+    }
+}
+
+/** Under the search field: look for what is typed among books or among authors. */
+@Composable
+private fun TypedSearchButtons(search: TypedSearch, enabled: Boolean, onSearch: (template: String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilledTonalButton(onClick = { onSearch(search.booksTemplate) }, enabled = enabled, modifier = Modifier.weight(1f)) {
+            Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.search_books), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        FilledTonalButton(onClick = { onSearch(search.authorsTemplate) }, enabled = enabled, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Outlined.Person, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.search_authors), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -461,8 +492,8 @@ private fun LoadingMoreRow(startedAt: Long) {
         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         Spacer(Modifier.width(12.dp))
         Text(
-            if (elapsed >= 2) stringResource(R.string.loading_more_elapsed, elapsed) else stringResource(R.string.loading_more),
-            style = MaterialTheme.typography.bodyMedium,
+            stringResource(R.string.loading_more_elapsed, elapsed),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
         )
     }
 }

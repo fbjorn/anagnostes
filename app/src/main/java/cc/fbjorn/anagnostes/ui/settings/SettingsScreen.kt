@@ -36,9 +36,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cc.fbjorn.anagnostes.AnagnostesApp
+import cc.fbjorn.anagnostes.BuildConfig
 import cc.fbjorn.anagnostes.OrientationLock
 import cc.fbjorn.anagnostes.R
 import cc.fbjorn.anagnostes.data.LockedOrientation
@@ -181,6 +183,14 @@ fun SettingsScreen() {
 
             // TEMPORARY, removed in a later release: see UnsupportedBooksCleanup.kt.
             UnsupportedBooksCleanup()
+
+            Text(
+                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            )
         }
     }
 }

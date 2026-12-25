@@ -138,7 +138,7 @@ class ServerEditViewModel(
             val s = state.value
             val result = try {
                 val feed = if (s.hasStoredPassword && passwordForRequest() == null && s.username.isNotBlank()) {
-                    client.fetchFeed(url)
+                    client.fetchFeed(url, retry = false)
                 } else {
                     client.probe(url, s.username, passwordForRequest())
                 }

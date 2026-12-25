@@ -22,6 +22,7 @@
     <string name="settings_orientation_locked_landscape">Locked in landscape</string>
     <string name="settings_reading">Reading settings</string>
     <string name="settings_reading_hint">Fonts, colours, margins: see how a page looks</string>
+    <string name="settings_version">Version %1$s</string>
 
     <!-- Common -->
     <string name="back">Back</string>
@@ -38,10 +39,10 @@
     <!-- Loading -->
     <string name="loading_catalog">Loading “%1$s”…</string>
     <string name="searching_for">Searching for “%1$s”…</string>
-    <string name="loading_elapsed">Waiting for the server: %1$d s</string>
+    <string name="loading_elapsed">Waiting: %1$d s</string>
+    <string name="seconds_short">%1$d s</string>
     <string name="loading_slow_hint">This catalog is slow to respond. You can keep waiting or cancel.</string>
     <string name="loading_cancelled">Loading cancelled</string>
-    <string name="loading_more">Loading more…</string>
     <string name="loading_more_elapsed">Loading more… %1$d s</string>
 
     <!-- Errors -->
@@ -81,6 +82,8 @@
 
     <!-- Feed -->
     <string name="search_hint">Title, author…</string>
+    <string name="search_books">Books</string>
+    <string name="search_authors">Authors</string>
     <string name="search_results_title">Search: %1$s</string>
     <string name="search_unavailable">This catalog does not support search</string>
     <string name="search_failed">Could not prepare the search</string>
@@ -145,7 +148,6 @@
     <string name="reader_contents">Contents</string>
     <string name="reader_no_contents">This book has no table of contents</string>
     <string name="reader_bookmarks">Bookmarks</string>
-    <string name="reader_bookmarks_count">Bookmarks (%1$d)</string>
     <string name="reader_add_bookmark">Bookmark this page</string>
     <string name="reader_remove_bookmark">Remove bookmark</string>
     <string name="reader_bookmarked">Bookmarked page</string>

@@ -20,6 +20,7 @@
     <string name="settings_orientation_locked_landscape">Закреплена альбомная ориентация</string>
     <string name="settings_reading">Настройки чтения</string>
     <string name="settings_reading_hint">Шрифт, цвета, поля — с образцом страницы</string>
+    <string name="settings_version">Версия %1$s</string>
 
     <!-- Common -->
     <string name="back">Назад</string>
@@ -36,10 +37,10 @@
     <!-- Loading -->
     <string name="loading_catalog">Загрузка «%1$s»…</string>
     <string name="searching_for">Поиск «%1$s»…</string>
-    <string name="loading_elapsed">Ожидание ответа сервера: %1$d с</string>
+    <string name="loading_elapsed">Ждём ответа: %1$d с</string>
+    <string name="seconds_short">%1$d с</string>
     <string name="loading_slow_hint">Этот каталог отвечает медленно. Можно подождать ещё или отменить.</string>
     <string name="loading_cancelled">Загрузка отменена</string>
-    <string name="loading_more">Загрузка…</string>
     <string name="loading_more_elapsed">Загрузка… %1$d с</string>
 
     <!-- Errors -->
@@ -79,6 +80,8 @@
 
     <!-- Feed -->
     <string name="search_hint">Название, автор…</string>
+    <string name="search_books">Книги</string>
+    <string name="search_authors">Авторы</string>
     <string name="search_results_title">Поиск: %1$s</string>
     <string name="search_unavailable">Этот каталог не поддерживает поиск</string>
     <string name="search_failed">Не удалось подготовить поиск</string>
@@ -149,7 +152,6 @@
     <string name="reader_contents">Оглавление</string>
     <string name="reader_no_contents">В этой книге нет оглавления</string>
     <string name="reader_bookmarks">Закладки</string>
-    <string name="reader_bookmarks_count">Закладки (%1$d)</string>
     <string name="reader_add_bookmark">Добавить закладку</string>
     <string name="reader_remove_bookmark">Удалить закладку</string>
     <string name="reader_bookmarked">Страница в закладках</string>

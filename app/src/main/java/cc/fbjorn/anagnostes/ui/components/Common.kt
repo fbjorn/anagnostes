@@ -1,5 +1,7 @@
 package cc.fbjorn.anagnostes.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -15,11 +17,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,8 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,10 +42,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,54 +72,56 @@ fun rememberElapsedSeconds(startedAt: Long): Long {
 }
 
 /**
- * Full-screen indicator for a request that has nothing to show yet. Shows what is being
- * fetched and how long we've been waiting, so slow catalogs don't look like a blank screen.
+ * Full-screen indicator for a request that has nothing to show yet: what is being fetched and how
+ * long we've been waiting. Everything has its place from the start, so nothing moves as time passes.
  */
 @Composable
 fun LoadingPane(
     title: String,
-    url: String?,
     startedAt: Long,
-    onCancel: (() -> Unit)?,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val elapsed = rememberElapsedSeconds(startedAt)
-    Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.widthIn(max = 420.dp),
-        ) {
-            CircularProgressIndicator()
-            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            if (url != null) {
+    val slow = elapsed >= 10
+    val hintAlpha by animateFloatAsState(if (slow) 1f else 0f, tween(600), label = "hint")
+    Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 420.dp)) {
+            TurningBook()
+            Spacer(Modifier.height(20.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            val waiting = stringResource(R.string.loading_elapsed, elapsed)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = waiting },
+            ) {
+                Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    url,
-                    style = MaterialTheme.typography.bodySmall,
+                    stringResource(R.string.seconds_short, elapsed),
+                    // Digits of one width and room for two of them, or the line would shiver as they change.
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(min = 30.dp),
                 )
             }
-            if (elapsed >= 2) {
-                Text(
-                    stringResource(R.string.loading_elapsed, elapsed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (elapsed >= 10) {
-                Text(
-                    stringResource(R.string.loading_slow_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (onCancel != null) {
-                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-            }
+            Spacer(Modifier.height(24.dp))
+            OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                stringResource(R.string.loading_slow_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.alpha(hintAlpha).then(if (slow) Modifier else Modifier.clearAndSetSemantics {}),
+            )
         }
     }
 }
