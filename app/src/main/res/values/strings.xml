@@ -235,6 +235,7 @@
         <item quantity="one">%1$d book</item>
         <item quantity="other">%1$d books</item>
     </plurals>
+    <string name="shelf_count_finished">%1$d read</string>
     <string name="shelf_search_nothing">No books found</string>
     <string name="continue_reading">Continue reading</string>
     <string name="close">Close</string>

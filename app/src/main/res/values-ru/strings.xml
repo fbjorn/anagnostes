@@ -243,6 +243,7 @@
         <item quantity="many">%1$d книг</item>
         <item quantity="other">%1$d книги</item>
     </plurals>
+    <string name="shelf_count_finished">прочитано %1$d</string>
     <string name="shelf_search_nothing">Книги не найдены</string>
     <string name="continue_reading">Продолжить чтение</string>
     <string name="close">Закрыть</string>

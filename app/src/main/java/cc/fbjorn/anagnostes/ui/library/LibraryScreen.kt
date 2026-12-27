@@ -276,7 +276,10 @@ fun LibraryScreen(
                     subtitle = {
                         val count = shelf?.books?.size
                         if (query == null && !navigator.canNavigateBack() && count != null && count > 0) {
-                            Text(pluralStringResource(R.plurals.shelf_count, count, count))
+                            val shown = pluralStringResource(R.plurals.shelf_count, count, count)
+                            // Read books hidden from the shelf are counted apart: they are not among those shown.
+                            val hidden = shelf?.hiddenFinished ?: 0
+                            Text(if (hidden > 0) shown + " · " + stringResource(R.string.shelf_count_finished, hidden) else shown)
                         }
                     },
                     navigationIcon = {
