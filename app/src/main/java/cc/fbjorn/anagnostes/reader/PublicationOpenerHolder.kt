@@ -44,6 +44,7 @@ class PublicationOpenerHolder(context: Context, private val storage: BookStorage
      * parameter of the same name shadows the constructor's, which is then never called.
      */
     private val onCreatePublication: Publication.Builder.() -> Unit = {
+        container = SelectionHandleFix.apply(manifest, container)
         // Longer search snippets than the default, so results can show a couple of whole sentences.
         servicesBuilder.searchServiceFactory = StringSearchService.createDefaultFactory(
             snippetLength = 400,
