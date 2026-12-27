@@ -46,6 +46,9 @@ import java.util.Calendar
 /** Time spent reading, in milliseconds, over the periods the screen shows. */
 data class ReadingTotals(val today: Long, val week: Long, val month: Long, val year: Long, val allTime: Long)
 
+/** A book opened just for a look is not listed; its time still counts in the totals. */
+private const val MIN_BOOK_TIME = 5 * 60_000L
+
 data class StatsState(val totals: ReadingTotals, val books: List<BookReadingTime>)
 
 class StatsViewModel(sessions: ReadingSessionDao) : ViewModel() {
@@ -61,7 +64,7 @@ class StatsViewModel(sessions: ReadingSessionDao) : ViewModel() {
         sessions.observeByBook(),
     ) { recent, total, books ->
         fun since(from: Long) = recent.filter { it.startedAt >= from }.sumOf { it.duration }
-        StatsState(ReadingTotals(since(today), since(week), since(month), since(year), total), books)
+        StatsState(ReadingTotals(since(today), since(week), since(month), since(year), total), books.filter { it.total >= MIN_BOOK_TIME })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private companion object {
