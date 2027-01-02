@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -78,6 +79,7 @@ class ReaderActivity : FragmentActivity() {
 
     private lateinit var root: BrightnessSwipeLayout
     private lateinit var navigatorContainer: FragmentContainerView
+    private lateinit var pageSnapper: PageSnapper
     /** Holds the hidden navigator that counts screen pages, laid out exactly like [navigatorContainer]. */
     private lateinit var counterContainer: FragmentContainerView
     private lateinit var paginator: ScreenPaginator
@@ -126,6 +128,9 @@ class ReaderActivity : FragmentActivity() {
             onLevelChanged = vm::onBrightnessSwipe
         }
         navigatorContainer = FragmentContainerView(this).apply { id = R.id.reader_navigator }
+        pageSnapper = PageSnapper(navigatorContainer) {
+            PageSnapper.isPaged(navigator, (vm.state.value as? ReaderState.Ready)?.session?.publication)
+        }
         // Under the real navigator and never drawn (alpha 0 rather than invisible, so its WebView
         // still lays pages out); nothing in it can be touched, focused or read out.
         counterContainer = FragmentContainerView(this).apply {
@@ -226,6 +231,11 @@ class ReaderActivity : FragmentActivity() {
     override fun onPause() {
         vm.onReaderHidden()
         super.onPause()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        pageSnapper.onTouch(ev)
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onUserInteraction() {
