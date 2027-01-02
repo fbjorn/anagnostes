@@ -5,6 +5,7 @@ package cc.fbjorn.anagnostes.reader
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
@@ -67,6 +68,7 @@ class ReaderPreviewActivity : FragmentActivity() {
 
     private lateinit var root: FrameLayout
     private lateinit var navigatorContainer: FragmentContainerView
+    private lateinit var pageSnapper: PageSnapper
     private lateinit var paperTexture: PaperTextureView
     private var navigator: EpubNavigatorFragment? = null
     private var publication: Publication? = null
@@ -82,6 +84,7 @@ class ReaderPreviewActivity : FragmentActivity() {
 
         root = FrameLayout(this)
         navigatorContainer = FragmentContainerView(this).apply { id = R.id.reader_navigator }
+        pageSnapper = PageSnapper(navigatorContainer) { PageSnapper.isPaged(navigator, publication) }
         paperTexture = PaperTextureView(this).apply { visibility = View.GONE }
         root.addView(navigatorContainer, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(paperTexture, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -180,6 +183,11 @@ class ReaderPreviewActivity : FragmentActivity() {
             }
         })
         navigator = nav
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        pageSnapper.onTouch(ev)
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onDestroy() {
